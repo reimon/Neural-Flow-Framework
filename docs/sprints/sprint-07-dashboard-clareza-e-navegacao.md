@@ -91,8 +91,14 @@ secoes e ajudas existentes.
 
 - 2026-11-30: verificacao da navegacao local e do layout em Chromium passou.
   O merge do PR #1 foi conferido na main pelo commit `4691c5f`.
-  A consulta do consumo de 2026-10-12 nao encontrou eventos na estacao.
+  A consulta de 2026-10-12 a 2026-10-14 UTC, incluindo o dia do merge,
+  nao encontrou eventos nos transcripts locais nem nas sessoes arquivadas.
   Confianca: ALTA - navegador, historico Git e telemetria local verificados.
+- 2026-11-30: o painel passou a exibir `sem registro` no FinOps quando falta
+  medicao. Os 20 testes do dashboard passaram, incluindo a distincao entre
+  ausencia de registro e valor zero. Chromium confirmou o rotulo em cinco
+  larguras de 320 a 1440 px e a traducao em ingles.
+  Confianca: ALTA - teste de regressao e HTML local verificados.
 
 - `2026-10-12`: sprint validada antes da implementacao; `nf_gate.py sprint` PASS.
 - `2026-10-12`: `nf_gate.py` PASS com 8 guards. `git diff --check` sem erros.

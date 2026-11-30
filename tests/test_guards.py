@@ -851,6 +851,19 @@ class TestDashboard(unittest.TestCase):
         dados.gerado_em = "data invalida"
         self.assertFalse(any("em atraso" in a[0] for a in prioridades(dados)))
 
+    def test_finops_distingue_consumo_ausente_de_zero(self) -> None:
+        from nf_dashboard import render
+        from nf_tokens import Telemetria
+
+        dados = self._dados(sprints=[self._sprint("1", status="bloqueada"),
+                                    self._sprint("2", status="cancelada"),
+                                    self._sprint("3", consumo=0)],
+                            tokens=Telemetria(disponivel=True))
+        finops = render(dados).split('id="finops"', 1)[1].split("</section>", 1)[0]
+        valores = re.findall(r'<span class="fin-v [^"]+">([^<]+)</span>', finops)
+        self.assertEqual(valores, ["sem registro", "sem registro", "0 / 1k (0%)"])
+        self.assertEqual(re.findall(r'<span class="fin-v">([^<]+)</span>', finops), ["0", "0"])
+
     def test_base_opcional_ausente_nao_e_tratada_como_bloqueio(self) -> None:
         from nf_dashboard import prioridades
 

@@ -22,9 +22,12 @@
 - Consumo observado: `em andamento`
 - Mitigacao aplicada: `nao se aplica`
 
-> Consumo real ainda nao medido. O protocolo Spec-First proibe preencher dado ausente com
-> valor plausivel — por isso `em andamento`, e nao um numero inventado. B4 exige o registro
-> antes de marcar a sprint como `concluida`.
+> Falta a medicao do periodo completo. A [Sprint 2](sprint-02-autogovernanca.md)
+> registra 2.195.040 tokens faturaveis para o projeto em 2026-08-10 e 2026-08-11,
+> janela compartilhada que cobre apenas a parte final da Sprint 1. A entrega
+> inicial de 2026-08-08 esta no commit `1b301a5`, fora desse recorte.
+> B4 exige o registro de consumo antes de marcar a sprint como `concluida`.
+> Confianca: ALTA - janela documentada e data do commit conferida no Git.
 
 ## Objetivo
 

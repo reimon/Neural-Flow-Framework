@@ -1706,6 +1706,7 @@ TRADUCOES_UI = {
     "Confianca declarada e derivada de evidencia": "Confidence declared and derived from evidence",
     "FinOps de tokens": "Token FinOps",
     "Orcamento declarado x consumo observado": "Declared budget vs observed consumption",
+    "sem registro": "not recorded",
     "Limite de alerta em 70%. Consumo ≥ 100% do budget sem mitigacao registrada reprova no guard": "Alert threshold is 70%. Consumption ≥ 100% of the budget without recorded mitigation fails the guard",
     "Declarado x medido — sprint ativa": "Declared vs measured — active sprint",
     "Declarado": "Declared",
@@ -2310,7 +2311,7 @@ def render(d: Dados, rel_grafo: str = "graphify-out/") -> str:
         for s in com_budget:
             razao = s.razao_budget
             if razao is None:
-                estado, pct, txt = "idle", 0.0, "em andamento"
+                estado, pct, txt = "idle", 0.0, "sem registro"
             else:
                 pct = razao * 100
                 estado = "bad" if razao >= 1 else ("warn" if razao >= 0.7 else "ok")
@@ -2336,11 +2337,12 @@ def render(d: Dados, rel_grafo: str = "graphify-out/") -> str:
     if ativa_b is not None and tel is not None:
         medido = tel.geral.faturavel
         declarado = ativa_b.consumo
+        texto_declarado = fmt(declarado) if declarado is not None else "sem registro"
         corpo_fin += (
             '<div class="sep"></div><p class="sub">Declarado x medido — sprint ativa</p>'
             f'<div class="fin"><span class="fin-l">Declarado</span>'
             f'{barra(100 if declarado else 0, "var(--muted-fill)")}'
-            f'<span class="fin-v">{fmt(declarado) if declarado else "em andamento"}</span></div>'
+            f'<span class="fin-v">{texto_declarado}</span></div>'
             f'<div class="fin"><span class="fin-l">Medido</span>'
             f'{barra(min(medido / (ativa_b.budget or medido or 1) * 100, 100), "var(--series-3)")}'
             f'<span class="fin-v">{fmt(medido)}</span></div>'
