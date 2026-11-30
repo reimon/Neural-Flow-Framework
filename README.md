@@ -197,7 +197,7 @@ aceite, execute os testes e registre as evidencias na sprint. [Ver a ordem detal
 | O metodo e o fluxo de trabalho | [Manifesto](docs/Manifest-Dev-AI.md) · [Protocolos e auditoria](docs/protocols/README.md) |
 | As regras vigentes e suas fontes | [Indice de regras](.neural-flow/indice-regras.md) · [ADRs](docs/adr/) |
 | Os arquivos que o kit instala | [Kit de adocao](#kit-de-adocao-em-novo-projeto) · [Instalador](scripts/nf_install.py) |
-| A busca na memoria do projeto | [Neural-Memory](docs/NEURAL-MEMORY.md) · [Protocolo de memoria](docs/protocols/neural-memory.md) · [Divida de autenticacao da referencia Azure](docs/adr/ADR-003-divida-admin-key-vs-rbac.md) |
+| A busca na memoria do projeto | [Neural-Memory](docs/NEURAL-MEMORY.md) · [Protocolo de memoria](docs/protocols/neural-memory.md) · [Retirada da referencia Azure](docs/adr/ADR-015-retirar-referencia-azure.md) |
 | As mudancas entre versoes | [Changelog](CHANGELOG.md) |
 
 ### Kit de Adocao em Novo Projeto

@@ -236,66 +236,30 @@ Nenhum fluxo e considerado concluido sem passar nos gates abaixo.
 
 ## 9. Regras de Memoria Operacional
 
-### 9.1 Modelo de Memoria: Banco Vetorial RAG
+### 9.1 Memoria versionada
 
-O Neural-Flow opera com memoria institucional baseada em recuperacao semantica ativa (RAG — Retrieval-Augmented Generation) via Azure AI Search.
+O agente consulta o indice local e os ADRs para localizar decisoes, depois
+le as fontes apontadas. O manifesto, os arquivos de memoria e o historico Git
+registram o contexto. Adotantes com backend de memoria seguem o contrato
+opcional Neural-Memory.
 
-O agente **nao le arquivos de memoria inteiros no prompt**. Ele faz buscas semanticas cirurgicas que retornam apenas os chunks necessarios para a tarefa atual.
-
-Vantagens sobre o modelo linear anterior:
-
-- historico ilimitado (sem corte de 200-300 linhas)
-- custo de contexto proporcional a relevancia (nao fixo)
-- consciencia total de decisoes de meses atras sem inflar o prompt
-- ingestao automatica a cada commit e push
-
-Implementacao: protocolo `docs/protocols/neural-memory.md`
-
-### 9.2 Seed Document
+### 9.2 Memoria institucional
 
 - arquivo canonico: `docs/NEURAL-MEMORY.md`
-- funcao: seed do indice vetorial + registro de decisoes de alto nivel
-- sem limite de linhas (busca semantica elimina o gargalo de leitura linear)
-- nunca registrar segredo, credencial ou dado sensivel
+- funcao: registrar a origem e o estado da memoria institucional do projeto
+- referenciar os documentos versionados que sustentam cada decisao
 
 ### 9.3 Memoria de Sessao por Sprint
 
 - pasta padrao: `docs/sessoes/sprints/`
 - nome padrao: `sprint-<numero>-<escopo-curto>-YYYY-MM-DD.md`
-- foco: delta da sessao, validacoes, commits e pendencias da proxima iteracao
-- indexada automaticamente pelo pipeline de ingestao
+- foco: delta da sessao, validacoes, commits e pendencias
 
-### 9.4 Interface de Consulta
+### 9.4 Consulta e qualidade
 
-Consulta via MCP (modo primario — Copilot no VS Code):
-
-```
-query_neural_memory(question="<intencao da tarefa>", top=5)
-check_contradiction(proposal="<proposta de mudanca>")
-```
-
-Consulta via CLI (fallback):
-
-```bash
-python scripts/search.py "<consulta em linguagem natural>"
-```
-
-### 9.5 Regra de Qualidade da Memoria
-
-- registrar apenas o que orienta decisao futura
-- evitar narrativa redundante — delta, nao reescrita
-- nunca registrar segredo, credencial ou dado sensivel
-
-### 9.6 FinOps de Memoria
-
-| Operacao                                               | Custo estimado           |
-| ------------------------------------------------------ | ------------------------ |
-| 3 queries por sessao de sprint                         | USD 0,000045             |
-| Reindex incremental (1 commit)                         | USD 0,000012             |
-| Reindex completo (~200 chunks)                         | USD 0,001                |
-| Leitura de MEMORY.md inteiro no prompt (modelo antigo) | ~2.000 tokens por sessao |
-
-ROI positivo a partir de 2 sessoes de sprint por semana.
+- consultar `.neural-flow/indice-regras.md` e os ADRs vigentes
+- consultar o Git quando a pergunta depende do historico
+- registrar deltas que orientam decisoes e respeitar os limites de seguranca
 
 ## 10. Politica de Evidencia Minima
 

@@ -201,11 +201,19 @@ def diagnostico(root: Path, exemplos_root: Path | None = None) -> dict:
     saida = []
     for papel, (titulo, descricao, modelo, secoes) in DOCUMENTOS.items():
         caminho, mapeamento, avisos = _resolver(root, papel, produto if isinstance(produto, dict) else {}, candidatos)
+        destino = f"docs/product/{modelo}"
+        if caminho is not None and not caminho.is_file():
+            relativo = str(caminho.relative_to(root))
+            if caminho.exists():
+                avisos.append(f"o caminho mapeado nao e um arquivo: {relativo}")
+            else:
+                destino = relativo
+            caminho = None
         itens_lacuna = list(avisos)
         estrutura = "ausente"
         revisao = "nao_aprovada"
         hash_atual = None
-        relativos = []
+        arquivo = None
         apro = aprovados.get(papel) if isinstance(aprovados, dict) else None
         waiver_hash = hashlib.sha256(
             ("nao-se-aplica:" + papel + ":" + str(apro.get("evidence", ""))).encode("utf-8")
@@ -215,7 +223,7 @@ def diagnostico(root: Path, exemplos_root: Path | None = None) -> dict:
                 estrutura, revisao = "nao_se_aplica", "nao_se_aplica"
                 itens_lacuna = ["nao se aplica: " + str(apro["evidence"])]
         if caminho is not None:
-            relativo = str(caminho.relative_to(root))
+            arquivo = str(caminho.relative_to(root))
             linhas = ler(caminho)
             if linhas is None:
                 estrutura = "incompleto"
@@ -244,7 +252,6 @@ def diagnostico(root: Path, exemplos_root: Path | None = None) -> dict:
                         revisao = "alterado_apos_aprovacao"
                 if estrutura == "completo" and revisao == "nao_aprovada":
                     revisao = "aguardando_revisao"
-                relativos = [relativo]
         if itens_lacuna and estrutura == "ausente":
             estrutura = "ambiguo"
         if estrutura == "ausente":
@@ -258,10 +265,13 @@ def diagnostico(root: Path, exemplos_root: Path | None = None) -> dict:
                   "ausente" if estrutura == "ausente" else
                   "alterado_apos_aprovacao" if revisao == "alterado_apos_aprovacao" else
                   "aprovado" if revisao in {"aprovada", "nao_se_aplica"} else "aguardando_revisao")
+        aprovacao = ({campo: apro.get(campo, "") for campo in ("reviewer", "date", "evidence")}
+                     if revisao == "aprovada" else None)
         saida.append({"id": papel, "titulo": titulo, "descricao": descricao,
-                      "arquivo": relativos[0] if relativos else None, "candidatos": avisos,
+                      "arquivo": arquivo, "candidatos": avisos,
+                      "arquivo_sugerido": destino if estrutura == "ausente" else None,
                       "estrutura": estrutura, "revisao": revisao, "status": status,
-                      "lacunas": itens_lacuna, "sha256": hash_atual,
+                      "lacunas": itens_lacuna, "sha256": hash_atual, "aprovacao": aprovacao,
                       "exemplo": texto_exemplo})
 
     issues = erros_plano(root, {"documents": saida})
@@ -280,7 +290,7 @@ def erros_plano(root: Path, docs: dict) -> list[str]:
     prd = next(d for d in docs["documents"] if d["id"] == "prd")
     ids_req, ids_ca = [], []
     if prd.get("arquivo"):
-        for linha in (root / prd["arquivo"]).read_text(encoding="utf-8").splitlines():
+        for linha in ler(root / prd["arquivo"]) or []:
             match = re.match(r"^\s*\|\s*(REQ-\d{3,4})\s*\|", linha)
             if match:
                 ids_req.append(match.group(1))
@@ -407,7 +417,8 @@ def _validar_plano(caminho: Path) -> list[str]:
 
 
 def _salvar_aprovacao(root: Path, papel: str, reviewer: str, evidencia: str,
-                      nao_se_aplica: bool = False) -> tuple[bool, str]:
+                      nao_se_aplica: bool = False,
+                      hash_esperado: str | None = None) -> tuple[bool, str]:
     relatorio = diagnostico(root)
     doc = next((d for d in relatorio["documents"] if d["id"] == papel), None)
     if doc is None:
@@ -418,13 +429,16 @@ def _salvar_aprovacao(root: Path, papel: str, reviewer: str, evidencia: str,
         return False, f"{papel}: resolva os documentos candidatos antes de justificar ausencia"
     if not nao_se_aplica and (not doc["arquivo"] or doc["estrutura"] != "completo"):
         return False, f"{papel}: documento ausente ou estruturalmente incompleto"
+    if hash_esperado is not None and doc["sha256"] != hash_esperado:
+        return False, f"{papel}: a versao mudou apos a revisao; revise o arquivo atual antes de aprovar"
     if not reviewer.strip() or not evidencia.strip() or not doc["sha256"]:
         return False, "revisor, evidencia e hash valido sao obrigatorios"
     root_config, erro = carregar_config(root)
     if erro:
         return False, erro
-    produto = root_config.setdefault("product_docs", {"enabled": True, "documents": {}, "approvals": {}})
-    produto["enabled"] = True
+    produto = root_config.setdefault("product_docs", {})
+    if not isinstance(produto, dict) or not isinstance(produto.get("approvals", {}), dict):
+        return False, "configuracao product_docs.approvals invalida"
     aprovacoes = produto.setdefault("approvals", {})
     digest = (hashlib.sha256(("nao-se-aplica:" + papel + ":" + evidencia.strip()).encode("utf-8")).hexdigest()
               if nao_se_aplica else doc["sha256"])
@@ -444,8 +458,11 @@ def main() -> int:
     ap.add_argument("--not-applicable", choices=tuple(DOCUMENTOS), help="registra ausencia justificada, revisada e aprovada")
     ap.add_argument("--by", help="pessoa que revisou")
     ap.add_argument("--evidence", help="referencia da aprovacao explicita")
+    ap.add_argument("--expected-sha256", help="hash da versao que o usuario revisou com --approve")
     args = ap.parse_args()
     root = Path(args.root).resolve()
+    if args.expected_sha256 is not None and not args.approve:
+        ap.error("--expected-sha256 exige --approve")
     if args.approve or args.not_applicable:
         if args.approve and args.not_applicable:
             ap.error("use --approve ou --not-applicable, nao ambos")
@@ -453,7 +470,8 @@ def main() -> int:
         if not args.by or not args.evidence:
             ap.error("aprovacao exige --by e --evidence")
         ok, message = _salvar_aprovacao(root, papel, args.by, args.evidence,
-                                        nao_se_aplica=bool(args.not_applicable))
+                                        nao_se_aplica=bool(args.not_applicable),
+                                        hash_esperado=args.expected_sha256)
         print(message)
         return 0 if ok else 1
     relatorio = diagnostico(root)

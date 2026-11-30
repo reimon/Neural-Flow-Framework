@@ -3,14 +3,14 @@
 ## Snapshot Operacional
 
 - App/Escopo: `neural-flow-framework — verificacao da via keyless, prevent_destroy e backend remoto`
-- Status: `em andamento`
+- Status: `cancelada`
 - Data de inicio: `2026-08-15`
 - Data planejada de conclusao: `2026-08-29`
 - Data real de conclusao: `a definir`
-- Ultima atualizacao: `2026-08-15`
+- Ultima atualizacao: `2026-11-30`
 - Nivel de autonomia: `A1`
-- Blocker principal: `sem credencial Entra ID nesta maquina — 1.2, 2.1 e 2.2 dependem de execucao humana`
-- Proxima acao: `rodar python3 scripts/nf_azure_smoke.py num ambiente autenticado`
+- Blocker principal: `nenhum para a retirada do escopo Azure`
+- Proxima acao: `consultar o ADR-015 para o estado da integracao e da infraestrutura legada`
 
 > A1 e obrigatoria e aqui nao e formalidade: o escopo toca autenticacao, segredo e um
 > Terraform que gerencia 10 recursos reais com state local, sem copia. O guard S4 reprova
@@ -40,6 +40,9 @@ sem possibilidade de restauracao.
 
 ## Escopo incluido
 
+- 2026-11-30: retirada da integracao Azure do repositorio e da reindexacao no CI,
+  autorizada pelo usuario. Preservar o historico e a gestao da infraestrutura legada.
+
 - Ferramenta de verificacao da via keyless, sem escrita e sem custo relevante
 - `prevent_destroy` nos recursos que nao podem ser recriados sem perda
 - Caminho documentado para o backend remoto com lock, sem migrar nesta sprint
@@ -57,7 +60,7 @@ sem possibilidade de restauracao.
 ### Bloco 1: Verificacao da via keyless
 
 - [x] 1.1 Ferramenta que responde "a via keyless funciona aqui?" em um comando
-  - Arquivo(s): `scripts/nf_azure_smoke.py`
+  - Arquivo(s): [scripts/nf_azure_smoke.py](https://github.com/reimon/Neural-Flow-Framework/blob/d508d0b66ddb24529878f59e8e8098ea906ba8a5/scripts/nf_azure_smoke.py)
   - Validacao: `python3 scripts/nf_azure_smoke.py --sem-openai` num ambiente sem
     credencial devolve diagnostico acionavel, nao stack trace
   - Evidencia: verificado sem credencial — o script identifica variavel ausente e SDK
@@ -126,6 +129,16 @@ sem possibilidade de restauracao.
   risco continua aberto e conhecido.
 
 ## Evidencias de Implementacao
+
+- 2026-11-30: o ADR-015 registra o encerramento por retirada de escopo Azure.
+  `TestRetiradaReferenciaAzure` passou. Workflow, servidor MCP e scripts de
+  acesso foram retirados do repositorio. Os itens abertos preservam as
+  verificacoes e operacoes previstas no plano original.
+
+- 2026-11-30: `python3 scripts/nf_azure_smoke.py --sem-openai` terminou com
+  codigo 1 por falta de `AZURE_SEARCH_ENDPOINT`. `command -v az` e
+  `command -v terraform` nao localizaram os binarios na estacao.
+  Confianca: ALTA - preflight local executado.
 
 - `terraform validate` — configuration is valid, com os cinco `prevent_destroy`
 - `terraform fmt` — limpo nos arquivos alterados

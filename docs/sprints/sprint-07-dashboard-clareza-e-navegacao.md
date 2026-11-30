@@ -3,15 +3,15 @@
 ## Snapshot Operacional
 
 - App/Escopo: `dashboard offline do Neural-Flow, visual e leitura do estado existente`
-- Status: `em andamento`
+- Status: `bloqueada`
 - Tipo de trabalho: `implementacao`
 - Data de inicio: `2026-10-12`
 - Data planejada de conclusao: `2026-10-12`
 - Data real de conclusao: `a definir`
-- Ultima atualizacao: `2026-10-12`
+- Ultima atualizacao: `2026-11-30`
 - Nivel de autonomia: `A1`
-- Blocker principal: `revisao visual manual; ferramenta de navegador bloqueia URLs file`
-- Proxima acao: `revisar visualmente o painel, o teclado e uma tela pequena no navegador`
+- Blocker principal: `telemetria do periodo de entrega ausente das sessoes disponiveis nesta estacao`
+- Proxima acao: `recuperar o consumo historico de 2026-10-12 para formalizar o fechamento`
 
 ## FinOps de Tokens
 
@@ -57,10 +57,11 @@ secoes e ajudas existentes.
   - Arquivo(s): `scripts/nf_dashboard.py`, `tests/test_guards.py`
   - Validacao: testes do dashboard e casos de fronteira
   - Evidencia: suite completa com 99 testes PASS e teste adicional de blocker do snapshot PASS.
-- [ ] 1.2 Melhorar organizacao, atalhos e layout para celular
+- [x] 1.2 Melhorar organizacao, atalhos e layout para celular
   - Arquivo(s): `scripts/nf_dashboard.py`
   - Validacao: HTML gerado, destinos dos atalhos, regras responsivas e acesso por teclado
-  - Evidencia: HTML, atalhos e scripts verificados; layout implementado. Revisao visual e uso real por teclado/celular pendentes.
+  - Evidencia: em 2026-11-30, Chromium validou desktop, 390 e 320 px, teclado,
+    atalhos, voltar e abertura offline. Capturas da demonstracao inspecionadas.
 - [x] 1.3 Regenerar demonstracao e painel local; executar suite e gates
   - Arquivo(s): `docs/dashboard-demo.html`, `.neural-flow/dashboard.html`
   - Validacao: `python3 -m unittest discover -s tests`, `python3 scripts/nf_gate.py`
@@ -88,6 +89,11 @@ secoes e ajudas existentes.
 
 ## Evidencias de Implementacao
 
+- 2026-11-30: verificacao da navegacao local e do layout em Chromium passou.
+  O merge do PR #1 foi conferido na main pelo commit `4691c5f`.
+  A consulta do consumo de 2026-10-12 nao encontrou eventos na estacao.
+  Confianca: ALTA - navegador, historico Git e telemetria local verificados.
+
 - `2026-10-12`: sprint validada antes da implementacao; `nf_gate.py sprint` PASS.
 - `2026-10-12`: `nf_gate.py` PASS com 8 guards. `git diff --check` sem erros.
 - `2026-10-12`: painel local e demonstracao regenerados pelo gerador oficial.
@@ -105,9 +111,9 @@ secoes e ajudas existentes.
 - `2026-10-12`: PR https://github.com/reimon/Neural-Flow-Framework/pull/1 publicado.
   CI https://github.com/reimon/Neural-Flow-Framework/actions/runs/38329075984 PASS:
   testes em Python 3.10 e 3.12 e dogfood dos protocolos.
-- Integracao na main depende do review humano obrigatorio. Revisao visual do painel,
-  adaptadores de sandbox e consumo especifico da Sprint 6 continuam pendentes.
+- Em 2026-10-12, a integracao na main aguardava review humano. Revisao visual do
+  painel, adaptadores de sandbox e consumo da Sprint 6 estavam pendentes na epoca.
 - Confianca: ALTA - execucoes acima e HTML gerado inspecionado.
-- Confianca: MEDIA - responsividade e interacoes avaliadas pelo codigo; revisao
-  visual e uso real por teclado/celular ainda pendentes. A ferramenta de navegador
+- Confianca: MEDIA para a verificacao de 2026-10-12 - responsividade e interacoes
+  avaliadas pelo codigo antes da verificacao de 2026-11-30. A ferramenta de navegador
   bloqueia a abertura de URLs file; nao foi contornado esse bloqueio.

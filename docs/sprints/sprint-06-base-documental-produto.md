@@ -3,14 +3,14 @@
 ## Snapshot Operacional
 
 - App/Escopo: `framework — diagnostico dos seis documentos e exemplos no dashboard`
-- Status: `em andamento`
+- Status: `bloqueada`
 - Data de inicio: `2026-09-27`
 - Data planejada de conclusao: `2026-10-11`
 - Data real de conclusao: `a definir`
-- Ultima atualizacao: `2026-10-12`
+- Ultima atualizacao: `2026-11-30`
 - Nivel de autonomia: `A1`
-- Blocker principal: `consumo especifico da sprint ainda nao registrado`
-- Proxima acao: `registrar o consumo observado da sprint e concluir a revisao visual na Sprint 7`
+- Blocker principal: `telemetria historica da sprint ausente das sessoes disponiveis nesta estacao`
+- Proxima acao: `recuperar o consumo do periodo de entrega para formalizar o fechamento`
 
 ## FinOps de Tokens
 
@@ -81,6 +81,11 @@ sprint de implementacao comece sem revisao e aprovacao atuais.
 
 ## Evidencias de Implementacao
 
+- 2026-11-30: a revisao visual e a navegacao no dashboard foram verificadas na
+  Sprint 7. A consulta local do periodo de 2026-09-27 a 2026-10-12 e a
+  consulta das sessoes arquivadas nao encontraram uso. Confianca: ALTA -
+  navegador e consultas locais executados.
+
 - `2026-10-12`: consolidacao e publicacao autorizadas pelo usuario na Sprint 7.
 - `2026-10-12`: testes focados PASS para S7 (base aprovada permite implementacao;
   aprovacao ausente ou stale bloqueia; preparacao documental permanece permitida).
@@ -90,13 +95,13 @@ sprint de implementacao comece sem revisao e aprovacao atuais.
   instalacao inicial, dry-run, reinstalacao e --force verificados em fixtures.
 - `2026-10-12`: suite completa PASS, 102 testes em 357,761 s, incluindo instalacao
   ponta a ponta. Dois testes adicionais S7/P11 tambem PASS; 8 guards PASS.
-- Confianca: ALTA - execucao dos testes, instalacoes descartaveis e guards. Status
-  permanece em andamento ate registrar o consumo; revisao visual segue na Sprint 7.
+- Confianca: ALTA - execucao dos testes, instalacoes descartaveis e guards.
+  Em 2026-10-12, o consumo e a revisao visual seguiam em aberto.
 
 ## Pendencias para a Proxima Sprint
 
-- Consumo observado desta sprint ainda nao medido com atribuicao especifica.
-- Revisao visual do dashboard documentada como pendente na Sprint 7.
+- Recuperar o consumo observado para o fechamento.
+- Revisao visual registrada na Sprint 7 em 2026-11-30.
 
 ## Regras
 

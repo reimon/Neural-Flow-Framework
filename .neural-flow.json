@@ -1,5 +1,6 @@
 {
   "adr_escopos": {
+    "ADR-001": {"referencia azure": ["Decisao", "Evidencia (Neural-Flow)"]},
     "ADR-006": {"execucao": ["Decisao"]},
     "ADR-007": {"execucao": ["Decisao"], "isolamento": ["Decisao"]},
     "ADR-008": {"execucao": ["Decisao"], "isolamento": ["Decisao"]},

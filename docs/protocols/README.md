@@ -142,14 +142,14 @@ Evidencia:
 
 ### 6. Neural-Memory
 
-- [ ] Toda tarefa relevante do periodo precedida de chamada a `query_neural_memory`.
-- [ ] Nenhuma proposta executada apos `check_contradiction` retornar `BLOCK` sem aprovacao humana.
-- [ ] Index neural-memory atualizado (CI reindex executou sem falha).
+- [ ] Tarefas relevantes consultam o indice local e os ADRs vigentes.
+- [ ] Adotantes com backend Neural-Memory verificam consultas e atualizacao do indice.
+- [ ] Propostas bloqueadas pela verificacao de contradicao aguardam aprovacao humana.
 - [ ] `NEURAL-MEMORY.md` reflete estado operacional atual.
 
 Evidencia:
 
-- logs do CI reindex e registro de consultas MCP realizadas no periodo.
+- Fontes locais consultadas e, quando houver backend, registros de consultas e atualizacao.
 
 ### 7. ADR Governance
 
@@ -230,7 +230,7 @@ Rodar tudo: `python scripts/nf_gate.py` · listar: `python scripts/nf_gate.py --
 | Calibracao | `nf_gate.py calibration` | C1-C7 | Executavel — pre-commit + CI |
 | Evidencia Sintetica | `smoke-gate audit` + Action `fail-on: critical` | — | Executavel — PR + CI |
 | Loop Autonomo | Coberto por C1-C3 (coerencia plano x diario) | — | Parcial |
-| Neural-Memory | Reindex no CI (`.github/workflows/reindex.yml`) | — | Parcial — uso efetivo do MCP nao e verificavel automaticamente |
+| Neural-Memory | Indice local e revisao de ADRs | — | Backend vetorial opcional, operado pelo adotante |
 | Aegis | Proibicoes em `AI_SAFETY.md` + scanner de segredo do projeto | — | Parcial — depende de scanner que o projeto adiciona |
 
 O que **nao** e automatizavel e continua na auditoria mensal: se o agente de fato consultou

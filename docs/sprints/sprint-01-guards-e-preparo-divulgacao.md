@@ -3,14 +3,14 @@
 ## Snapshot Operacional
 
 - App/Escopo: `neural-flow-framework — protocolos, guards e kit de adocao`
-- Status: `em andamento`
+- Status: `bloqueada`
 - Data de inicio: `2026-08-08`
 - Data planejada de conclusao: `2026-08-15`
 - Data real de conclusao: `a definir`
-- Ultima atualizacao: `2026-08-08`
+- Ultima atualizacao: `2026-11-30`
 - Nivel de autonomia: `A1`
-- Blocker principal: `nenhum`
-- Proxima acao: `revisao humana antes da divulgacao publica`
+- Blocker principal: `registro de consumo historico da Sprint 1 fora das sessoes disponiveis nesta estacao`
+- Proxima acao: `localizar a telemetria agregada de 2026-08-08 a 2026-08-15 para atender B4`
 
 > Autonomia A1 e obrigatoria aqui: o escopo toca `infra/terraform`, segredos e
 > configuracao de autenticacao (ADR-003). O guard S4 reprova A2/A3 neste escopo.
@@ -136,7 +136,7 @@ prega. A sprint prepara a divulgacao publica, mas nao a executa.
 ## Notas de Seguranca
 
 - Nenhum segredo versionado: `scripts/.env` e `infra/terraform/*.tfstate` no `.gitignore`;
-  `scripts/.env.example` contem apenas placeholders.
+  [scripts/.env.example](https://github.com/reimon/Neural-Flow-Framework/blob/d508d0b66ddb24529878f59e8e8098ea906ba8a5/scripts/.env.example) contem apenas placeholders.
 - Divida conhecida e declarada: admin key em vez de Entra ID/RBAC (ADR-003).
 - `infra/terraform/tfplan` foi removido e adicionado ao `.gitignore` — plan pode conter
   valores sensiveis.
@@ -167,8 +167,12 @@ prega. A sprint prepara a divulgacao publica, mas nao a executa.
 
 ## Pendencias para a Proxima Sprint
 
+- 2026-11-30: `python3 scripts/nf_tokens.py --sprint 1 --json`, apos corrigir o
+  recorte do Codex, nao encontrou uso na janela local. As sessoes arquivadas
+  tambem nao cobrem o periodo. Confianca: ALTA - consultas executadas.
+
 - Medir e registrar o consumo real de tokens desta sprint - exigido por B4 antes de marcar `concluida`
-- Migrar autenticacao Azure para Entra ID/RBAC - ADR-003 - sprint alvo: 2
+- Migrar autenticacao Azure para Entra ID/RBAC - ADR-003 - acompanhamento nas Sprints 3 e 4
 - Avaliar traducao do framework para ingles - decisao de alcance - sprint alvo: a definir
 
 ## Regras

@@ -522,131 +522,25 @@ class TestTextoDoTemplateNaoDesligaGuard(unittest.TestCase):
         self.assertEqual(codigo, 0, f"mitigacao declarada nao foi aceita:\n{saida}")
 
 
-class TestInstaladorDeHooks(unittest.TestCase):
-    """Regressao: `scripts/setup-hooks.sh` gerava um hook quebrado.
+class TestRetiradaReferenciaAzure(unittest.TestCase):
+    def test_reindexacao_e_servidor_azure_foram_retirados(self) -> None:
+        for caminho in (
+            ".github/workflows/reindex.yml",
+            "mcp/neural-memory-server/server.py",
+            "scripts/setup-hooks.sh",
+            "scripts/nf_azure_auth.py",
+            "scripts/nf_azure_smoke.py",
+            "scripts/search.py",
+        ):
+            with self.subTest(caminho=caminho):
+                self.assertFalse((RAIZ / caminho).exists())
 
-    Tres defeitos, do mais visivel ao mais insidioso:
-
-    1. chamava `python`, binario ausente no macOS moderno e em distros sem
-       python-is-python3;
-    2. mascarava QUALQUER falha com `|| echo "(non-blocking)"`, entao o indice
-       nunca era atualizado e ninguem percebia — o oposto do principio de
-       evidencia honesta que o framework prega;
-    3. instalava em `.git/hooks` mesmo com `core.hooksPath` configurado, caso em
-       que o git ignora aquele diretorio por completo. Como o getting-started
-       manda configurar `core.hooksPath=.githooks`, o hook nunca rodava para
-       quem seguia o guia.
-    """
-
-    INSTALADOR = RAIZ / "scripts" / "setup-hooks.sh"
-
-    def _repo_temporario(self, tmp: Path, hooks_path: str | None) -> None:
-        import shutil
-
-        (tmp / "scripts").mkdir(parents=True)
-        shutil.copy(self.INSTALADOR, tmp / "scripts" / "setup-hooks.sh")
-        (tmp / "scripts" / "ingest.py").write_text("", encoding="utf-8")
-        for cmd in (["git", "init", "-q", "."], ["git", "config", "user.email", "t@t.com"],
-                    ["git", "config", "user.name", "t"]):
-            subprocess.run(cmd, cwd=tmp, check=True, capture_output=True)
-        if hooks_path:
-            (tmp / hooks_path).mkdir(exist_ok=True)
-            subprocess.run(
-                ["git", "config", "core.hooksPath", hooks_path],
-                cwd=tmp, check=True, capture_output=True,
-            )
-
-    def _instalar(self, tmp: Path) -> subprocess.CompletedProcess:
-        return subprocess.run(
-            ["bash", "scripts/setup-hooks.sh"],
-            cwd=tmp, capture_output=True, text=True,
-        )
-
-    def test_instalador_nao_invoca_python_nu(self) -> None:
-        texto = self.INSTALADOR.read_text(encoding="utf-8")
-        self.assertNotRegex(
-            texto, r'(?<![\w/.$"{])python\s+"?\$\{?SCRIPT',
-            "o hook nao pode chamar `python` fixo — resolva o interpretador em runtime",
-        )
-        self.assertIn("python3", texto)
-
-    def test_sintaxe_do_instalador_e_do_hook_gerado(self) -> None:
-        import tempfile
-
-        self.assertEqual(
-            subprocess.run(["bash", "-n", str(self.INSTALADOR)]).returncode, 0
-        )
-        with tempfile.TemporaryDirectory() as t:
-            tmp = Path(t)
-            self._repo_temporario(tmp, None)
-            self._instalar(tmp)
-            hook = tmp / ".git" / "hooks" / "post-commit"
-            self.assertTrue(hook.is_file())
-            self.assertEqual(subprocess.run(["bash", "-n", str(hook)]).returncode, 0)
-
-    def test_respeita_core_hookspath(self) -> None:
-        import tempfile
-
-        with tempfile.TemporaryDirectory() as t:
-            tmp = Path(t)
-            self._repo_temporario(tmp, ".githooks")
-            proc = self._instalar(tmp)
-            self.assertEqual(proc.returncode, 0, proc.stderr)
-            self.assertTrue(
-                (tmp / ".githooks" / "post-commit").is_file(),
-                "com core.hooksPath ativo o hook tem de ir para la",
-            )
-            self.assertFalse(
-                (tmp / ".git" / "hooks" / "post-commit").is_file(),
-                "instalar em .git/hooks com core.hooksPath ativo cria hook morto",
-            )
-
-    def test_hook_gerado_e_executavel_e_sai_zero_sem_env(self) -> None:
-        import os
-        import tempfile
-
-        with tempfile.TemporaryDirectory() as t:
-            tmp = Path(t)
-            self._repo_temporario(tmp, None)
-            self._instalar(tmp)
-            hook = tmp / ".git" / "hooks" / "post-commit"
-            self.assertTrue(os.access(hook, os.X_OK), "hook precisa ser executavel")
-            proc = subprocess.run([str(hook)], cwd=tmp, capture_output=True, text=True)
-            self.assertEqual(proc.returncode, 0, "post-commit nunca pode quebrar o commit")
-            self.assertIn(".env", proc.stdout)
-
-    def test_hook_avisa_alto_quando_nao_ha_interpretador(self) -> None:
-        """Sem Python, o hook tem de dizer que o indice NAO foi atualizado."""
-        import tempfile
-
-        with tempfile.TemporaryDirectory() as t:
-            tmp = Path(t)
-            self._repo_temporario(tmp, None)
-            self._instalar(tmp)
-            (tmp / "scripts" / ".env").write_text("X=1\n", encoding="utf-8")
-            hook = tmp / ".git" / "hooks" / "post-commit"
-
-            # PATH com git, mas SEM nenhum python. Esvaziar o PATH inteiro tiraria
-            # tambem o git e o hook morreria antes do trecho sob teste.
-            import shutil as _shutil
-
-            bin_isolado = tmp / "bin-isolado"
-            bin_isolado.mkdir()
-            git_real = _shutil.which("git")
-            self.assertIsNotNone(git_real, "git precisa existir para este teste")
-            (bin_isolado / "git").symlink_to(git_real)
-
-            ambiente = {"PATH": str(bin_isolado), "HOME": str(tmp)}
-            self.assertIsNone(
-                _shutil.which("python3", path=str(bin_isolado)),
-                "o PATH isolado nao pode conter python3",
-            )
-            proc = subprocess.run(
-                ["/bin/bash", str(hook)], cwd=tmp, capture_output=True, text=True,
-                env=ambiente,
-            )
-            self.assertEqual(proc.returncode, 0, "post-commit nao desfaz commit")
-            self.assertIn("NAO foi atualizado", proc.stdout + proc.stderr)
+        servidores = json.loads((RAIZ / ".vscode/mcp.json").read_text())["servers"]
+        self.assertNotIn("neural-memory", servidores)
+        self.assertIn("smoke-gate", servidores)
+        codigo, saida = rodar("ingest.py", RAIZ)
+        self.assertNotEqual(codigo, 0)
+        self.assertIn("ADR-015", saida)
 
 
 class TestInstalador(unittest.TestCase):
@@ -887,6 +781,17 @@ class TestDashboard(unittest.TestCase):
 
     DASH = SCRIPTS / "nf_dashboard.py"
 
+    def test_marcador_de_serie_temporal_preserva_o_diametro(self) -> None:
+        from xml.etree import ElementTree
+        from nf_dashboard import area_temporal
+
+        svg = ElementTree.fromstring(area_temporal([("01", 40), ("02", 20)], "blue"))
+        marcador = svg.find("./path[@class='chart-endpoint']")
+        self.assertIsNotNone(marcador)
+        self.assertEqual(marcador.get("d"), "M94.00,38.00 h0")
+        self.assertEqual(marcador.get("stroke-linecap"), "round")
+        self.assertEqual(marcador.get("vector-effect"), "non-scaling-stroke")
+
     def _dados(self, **campos):
         from nf_dashboard import Dados
 
@@ -939,7 +844,7 @@ class TestDashboard(unittest.TestCase):
         achados = prioridades(dados)
         titulos = [a[0] for a in achados]
         self.assertIn("Sprint 1: 2 dias em atraso", titulos)
-        self.assertIn("Sprint 1: 85% do budget", titulos)
+        self.assertIn("Sprint 1: 85% do orcamento de tokens", titulos)
         self.assertFalse(any("Sprint 2" in t or "Sprint 3:" in t or "Sprint 4:" in t for t in titulos))
         dados.gerado_em = "2026-10-09 12:00"
         self.assertFalse(any("em atraso" in a[0] for a in prioridades(dados)))
@@ -960,12 +865,44 @@ class TestDashboard(unittest.TestCase):
         from nf_dashboard import prioridades
 
         sprint = self._sprint(blocker="Aguardando revisao visual")
-        self.assertIn(("Sprint 1 com bloqueio", "Aguardando revisao visual", "historico"),
+        self.assertIn(("Sprint 1 com bloqueio", "Aguardando revisao visual", "registro-sprint-1"),
                       prioridades(self._dados(sprints=[sprint])))
-        for valor in ("", "nenhum", "nenhuma", "nao se aplica", "a preencher"):
+        for valor in ("", "nenhum", "nenhuma", "nenhum para a entrega tecnica", "nao se aplica", "a preencher"):
             with self.subTest(valor=valor):
                 sprint.blocker = valor
                 self.assertFalse(prioridades(self._dados(sprints=[sprint])))
+
+    def test_resumo_prioriza_falhas_e_bloqueios_com_links_para_evidencias(self) -> None:
+        from nf_dashboard import render
+
+        dados = self._dados(
+            sprints=[self._sprint("1", prazo="2026-10-10", consumo=900),
+                     self._sprint("2", blocker="Aguardando revisao", consumo=800)],
+            guards=[dict(nome="sprint", protocolo="State Protocol", estado="fail",
+                         o_que="Sprint", achados=[dict(codigo="S4", msg="Escopo sensivel")])],
+            documentos_produto={"enabled": True, "ready": False},
+        )
+        texto = render(dados)
+        resumo, operacao = texto.split('id="operacao" tabindex="-1"', 1)
+        self.assertEqual(texto.count("<main>"), 1)
+        abertas, restantes = resumo.split('<details class="priority-more">', 1)
+        destinos = re.findall(r'<li><a href="#([^"]+)"', abertas)
+        self.assertEqual(destinos, ["guard-1", "registro-sprint-2", "registro-sprint-1", "finops"])
+        self.assertIn("S4 — Escopo sensivel", abertas)
+        self.assertIn('href="#documentos-produto"', restantes)
+        self.assertIn('id="guard-1"', operacao)
+        self.assertIn('id="registro-sprint-2"', operacao)
+
+    def test_bloqueio_apos_checklist_completo_aparece_no_resumo_e_no_historico(self) -> None:
+        from nf_dashboard import prioridades, render
+
+        sprint = self._sprint(status="bloqueada", feitos=3, total=3, blocker="Recuperar consumo historico")
+        dados = self._dados(sprints=[sprint])
+        self.assertEqual(prioridades(dados), [
+            ("Sprint 1 com checklist concluido", "Recuperar consumo historico", "registro-sprint-1"),
+        ])
+        historico = render(dados).split('id="historico"', 1)[1].split("</section>", 1)[0]
+        self.assertIn('<td>bloqueada<br><span class="muted small">Checklist concluido</span></td>', historico)
 
     def test_atalhos_e_pendencias_possuem_destinos_e_ids_unicos(self) -> None:
         from html.parser import HTMLParser
@@ -1142,9 +1079,47 @@ class TestDashboard(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
             texto = saida.read_text(encoding="utf-8")
             self.assertEqual(texto.count("Ver exemplo</button>"), 6)
+            self.assertEqual(texto.count("Prompt para criar</button>"), 6)
             self.assertIn("&lt;script&gt;alert(1)&lt;/script&gt;", texto)
             self.assertNotIn("<script>alert(1)</script>", texto)
             self.assertIn("popover", texto)
+
+    def test_documentos_mostram_caminho_ou_prompt_conforme_diagnostico(self) -> None:
+        import tempfile
+        from nf_dashboard import render
+        from nf_product_docs import diagnostico
+
+        with tempfile.TemporaryDirectory() as t:
+            raiz = Path(t)
+            arquivo = raiz / "docs" / "PRD & produto.md"
+            arquivo.parent.mkdir()
+            (raiz / ".neural-flow.json").write_text(json.dumps({"product_docs": {"documents": {
+                "prd": {"path": str(arquivo.relative_to(raiz))},
+                "app_flow": {"path": "docs"},
+            }}}), encoding="utf-8")
+            for nome in ("trd-app.md", "trd-web.md"):
+                (raiz / nome).write_text("# TRD\n", encoding="utf-8")
+
+            relatorio = diagnostico(raiz)
+            prd = relatorio["documents"][0]
+            self.assertEqual((prd["estrutura"], prd["arquivo"]), ("ausente", None))
+            texto = render(self._dados(documentos_produto=relatorio))
+            self.assertIn('data-copy-prompt="prompt-documento-prd-texto"', texto)
+            self.assertIn("Crie o documento PRD para este projeto em docs/PRD &amp; produto.md.", texto)
+            self.assertIn("python3 scripts/nf_dashboard.py --root .", texto)
+            self.assertIn("trd-app.md, trd-web.md", texto)
+            self.assertNotIn('id="prompt-documento-trd"', texto)
+            self.assertNotIn('id="prompt-documento-app_flow"', texto)
+
+            arquivo.write_bytes(b"# PRD\n\xff")
+            relatorio = diagnostico(raiz)
+            prd = relatorio["documents"][0]
+            self.assertEqual((prd["estrutura"], prd["arquivo"]), ("incompleto", "docs/PRD & produto.md"))
+            texto = render(self._dados(documentos_produto=relatorio))
+            self.assertIn("<code>docs/PRD &amp; produto.md</code>", texto)
+            self.assertIn("nao foi possivel ler como UTF-8", texto)
+            self.assertNotIn('id="prompt-documento-prd"', texto)
+            self.assertIn("Corrigir e revisar</button>", texto)
 
     def test_coletar_atualizacoes_detecta_pendencias_e_conformidade(self) -> None:
         import tempfile
@@ -1223,6 +1198,46 @@ class TestProductDocs(unittest.TestCase):
         (raiz / ".neural-flow.json").write_text(
             json.dumps({"product_docs": produto}), encoding="utf-8")
         return produto
+
+    def test_aprovacao_registra_versao_revisada_sem_ativar_a_base(self) -> None:
+        import tempfile
+        from nf_product_docs import diagnostico
+
+        with tempfile.TemporaryDirectory() as t:
+            raiz = Path(t)
+            produto = self._base_aprovada(raiz)
+            produto["enabled"] = False
+            produto["approvals"].pop("prd")
+            config = raiz / ".neural-flow.json"
+            config.write_text(json.dumps({"product_docs": produto, "custom": True}), encoding="utf-8")
+
+            prd = diagnostico(raiz)["documents"][0]
+            self.assertEqual(prd["status"], "aguardando_revisao")
+            self.assertIsNone(prd["aprovacao"])
+            comando = [sys.executable, str(SCRIPTS / "nf_product_docs.py"), "--root", str(raiz),
+                       "--approve", "prd", "--by", "Revisor de teste", "--evidence", "Revisao #1",
+                       "--expected-sha256", prd["sha256"]]
+            resultado = subprocess.run(comando, capture_output=True, text=True)
+            self.assertEqual(resultado.returncode, 0, resultado.stdout + resultado.stderr)
+            relatorio = diagnostico(raiz)
+            self.assertFalse(relatorio["enabled"])
+            self.assertEqual(relatorio["documents"][0]["status"], "aprovado")
+            self.assertEqual(relatorio["documents"][0]["aprovacao"]["evidence"], "Revisao #1")
+            gravado = config.read_text(encoding="utf-8")
+            self.assertTrue(json.loads(gravado)["custom"])
+            self.assertEqual(json.loads(gravado)["product_docs"]["approvals"]["trd"],
+                             produto["approvals"]["trd"])
+
+            arquivo = raiz / prd["arquivo"]
+            with arquivo.open("a", encoding="utf-8") as saida:
+                saida.write("\nReferencia adicional para revisar.\n")
+            resultado = subprocess.run(comando, capture_output=True, text=True)
+            self.assertEqual(resultado.returncode, 1, resultado.stdout + resultado.stderr)
+            self.assertIn("a versao mudou apos a revisao", resultado.stdout)
+            self.assertEqual(config.read_text(encoding="utf-8"), gravado)
+            prd = diagnostico(raiz)["documents"][0]
+            self.assertEqual(prd["status"], "alterado_apos_aprovacao")
+            self.assertIsNone(prd["aprovacao"])
 
     def test_guard_sprint_exige_aprovacao_atual_e_tolera_preparacao(self) -> None:
         import tempfile
@@ -1646,6 +1661,34 @@ class TestTelemetriaDeTokens(unittest.TestCase):
             tel2 = Telemetria()
             ler_codex(alheio, corte, tel2, diretorio=base)
             self.assertEqual(tel2.geral.requisicoes, 1)
+
+    def test_recorte_codex_funciona_sem_transcripts_do_claude(self) -> None:
+        import tempfile
+        from datetime import datetime, timezone
+        from unittest.mock import patch
+
+        from nf_tokens import coletar_tokens, slug_do_projeto
+
+        with tempfile.TemporaryDirectory() as t:
+            raiz = Path(t)
+            codex, claude, projeto = (raiz / nome for nome in ("codex", "claude", "projeto"))
+            projeto.mkdir()
+            fora = self._evento_codex(9000, 0, 900)
+            fora["timestamp"] = "2026-08-09T11:00:00.000Z"
+            self._rollout_codex(codex, str(projeto), [self._evento_codex(100, 0, 5), fora])
+            desde = datetime(2026, 8, 8, tzinfo=timezone.utc)
+            ate = datetime(2026, 8, 8, 23, 59, 59, tzinfo=timezone.utc)
+            bases = [claude, claude / slug_do_projeto(projeto)]
+            with patch("nf_tokens.BASE_CODEX", codex):
+                for pasta in bases:
+                    with self.subTest(pasta=pasta.name):
+                        tel = coletar_tokens(projeto, base=claude, desde=desde, ate=ate)
+                        self.assertTrue(tel.disponivel, tel.motivo)
+                        self.assertEqual(tel.geral.faturavel, 105)
+                        self.assertEqual(tel.geral.requisicoes, 1)
+                        pasta.mkdir()
+                tel = coletar_tokens(projeto, base=claude, desde=desde, ate=ate)
+                self.assertEqual(tel.geral.faturavel, 105)
 
     def test_projeto_sem_transcript_nao_quebra(self) -> None:
         import tempfile
@@ -2168,11 +2211,7 @@ class TestValidadorDoProjeto(unittest.TestCase):
             self.assertIn("ja existe e nao e do framework", proc.stdout)
 
     def test_scripts_executados_pelo_gate_carregam_a_assinatura(self) -> None:
-        """So o que o gate executa precisa da assinatura.
-
-        `ingest.py` e `search.py` sao a implementacao de referencia de RAG; o
-        gate nunca os chama, entao exigir a marca deles seria ritual.
-        """
+        """Todo script orquestrado pelo gate declara a assinatura de origem."""
         sys.path.insert(0, str(SCRIPTS))
         from nf_gate import GUARDS as REGISTRO
 

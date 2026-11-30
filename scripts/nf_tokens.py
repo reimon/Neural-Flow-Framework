@@ -253,31 +253,12 @@ def coletar_tokens(raiz: Path, dias: int = 30, base: Path | None = None,
     """
     tel = Telemetria()
 
-    if diretorio is not None:
-        if not diretorio.is_dir():
-            tel.motivo = "diretorio de transcripts informado nao existe"
-            return tel
-    else:
-        base = base or BASE_TRANSCRIPTS
-        if not base.is_dir():
-            tel.motivo = "sem transcripts locais do Claude Code nesta maquina"
-            _finalizar(tel, raiz, dias, datetime.now(timezone.utc) - timedelta(days=dias), 0)
-            if tel.disponivel:
-                tel.motivo = ""
-            return tel
-        diretorio = base / slug_do_projeto(raiz)
-        if not diretorio.is_dir():
-            tel.motivo = f"nenhuma sessao registrada para {raiz.name}"
-            _finalizar(tel, raiz, dias, datetime.now(timezone.utc) - timedelta(days=dias), 0)
-            if tel.disponivel:
-                tel.motivo = ""
-            return tel
+    if diretorio is not None and not diretorio.is_dir():
+        tel.motivo = "diretorio de transcripts informado nao existe"
+        return tel
+    diretorio = diretorio or (base or BASE_TRANSCRIPTS) / slug_do_projeto(raiz)
 
     arquivos = sorted(diretorio.glob("*.jsonl"))
-    if not arquivos:
-        tel.motivo = f"nenhuma sessao registrada para {raiz.name}"
-        return tel
-
     corte = desde or (datetime.now(timezone.utc) - timedelta(days=dias))
     sessoes: set[str] = tel.sessoes_ids
     carimbos: list[str] = tel.carimbos
@@ -353,6 +334,8 @@ def coletar_tokens(raiz: Path, dias: int = 30, base: Path | None = None,
         tel.por_provedor.pop("claude-code", None)
 
     _finalizar(tel, raiz, dias, corte, len(arquivos), ate)
+    if not tel.disponivel and (desde or ate):
+        tel.motivo = "nenhum registro de uso no intervalo solicitado"
     return tel
 
 

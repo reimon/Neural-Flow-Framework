@@ -10,16 +10,13 @@ Toda decisao tecnica relevante deve estar ancorada em pelo menos uma fonte de co
 
 ## Fontes canonicas de contexto
 
-Consulta via banco vetorial Azure AI Search (busca semântica RAG — protocolo Neural-Memory):
+- `.neural-flow/indice-regras.md` e ADRs vigentes para localizar regras e decisoes.
+- `docs/Manifest-Dev-AI.md` e `docs/NEURAL-MEMORY.md` para contexto institucional.
+- Sprints e historico Git para estado e evolucao das entregas.
+- Evidencias tecnicas e memoria de sessao registradas no repositorio.
 
-1. **Azure AI Search index `neural-memory`** — fonte primaria de recuperacao de contexto (substituiu leitura linear)
-2. Manifesto (`docs/Manifest-Dev-AI.md`) — seed document indexed
-3. NEURAL-MEMORY institucional (`docs/NEURAL-MEMORY.md`) — seed document indexed
-4. Sprint ativa — indexada automaticamente
-5. Historico de commits — indexado via git log
-6. Evidencias tecnicas e logs de sessao — indexados de `docs/sessoes/`
-
-Interface de consulta: MCP tool `query_neural_memory(question, top)` via `.vscode/mcp.json`
+Um backend Neural-Memory configurado pelo adotante pode complementar a consulta
+via MCP. [Contrato do Neural-Memory](neural-memory.md)
 
 ## Indice antes de leitura (regra de entrada)
 
@@ -78,8 +75,8 @@ comportamento" custa uma resposta plausivel onde a execucao daria uma verdadeira
 | A pergunta e... | Ferramenta certa | Por que |
 | --- | --- | --- |
 | "Onde vive X", "o que depende de X", "como isso se relaciona" | Grafo de conhecimento (`graphify query`) | Estrutura e relacao sao o que o grafo indexa; expoe conexao que ninguem pensaria em consultar |
-| "Qual foi a decisao sobre X", "ja discutimos isso", "por que foi assim" | RAG vetorial (`query_neural_memory`) + `docs/adr/` | Historico e rationale sao semanticos, nao estruturais |
-| "Esta proposta contradiz algo vigente?" | `check_contradiction` | Unico caminho que aciona o Circuit Breaker |
+| "Qual foi a decisao sobre X", "ja discutimos isso", "por que foi assim" | `docs/adr/` e historico Git. Backend Neural-Memory quando configurado | Historico e rationale sao semanticos, nao estruturais |
+| "Esta proposta contradiz algo vigente?" | ADRs vigentes ou `check_contradiction` no backend configurado | Confirmar a regra vigente e registrar conflitos |
 | "Qual o texto exato" (DDL, contrato de API, criterio de aceite) | Leitura direta do arquivo **que o indice apontou** | Precisao literal; o indice localiza, a leitura transcreve |
 | "Este SQL/schema/rota esta correto?" | Guard executavel (`smoke-gate audit_check_sql`) | Deterministico e em <50ms; opiniao aqui e desperdicio |
 | "O codigo faz o que diz?" | **Executar** (teste, comando, health check) | Comportamento se prova rodando, nao lendo |
@@ -96,11 +93,11 @@ em `docs/protocols/calibration.md`).
 
 ## Ordem de recuperacao recomendada
 
-1. chamar `query_neural_memory` com a intencao da tarefa (Neural-Prompt: context-retrieval)
-2. chamar `query_neural_memory` com restricoes de seguranca e politica
-3. chamar `check_contradiction` se a proposta tocar em seguranca, auth ou infra
-4. se resultado BLOCK: interromper e registrar pendencia com revisao humana
-5. se resultado CLEAR ou WARNING: prosseguir com contexto recuperado injetado
+1. Consultar o indice local com a intencao da tarefa.
+2. Abrir as fontes apontadas e conferir a vigencia dos ADRs.
+3. Com backend Neural-Memory configurado, usar a consulta semantica e
+   `check_contradiction` para verificar possiveis contradicoes.
+4. Se a verificacao resultar em bloqueio, registrar a pendencia e solicitar revisao humana.
 
 ## Regra de escala (100+ devs)
 

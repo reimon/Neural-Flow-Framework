@@ -3,14 +3,14 @@
 ## Snapshot Operacional
 
 - App/Escopo: `neural-flow-framework — portas de entrada de agente, indice de regras e autoinstalacao`
-- Status: `em andamento`
+- Status: `concluida`
 - Data de inicio: `2026-08-10`
 - Data planejada de conclusao: `2026-08-24`
-- Data real de conclusao: `a definir`
-- Ultima atualizacao: `2026-08-11`
+- Data real de conclusao: `2026-11-30`
+- Ultima atualizacao: `2026-11-30`
 - Nivel de autonomia: `A1`
 - Blocker principal: `nenhum`
-- Proxima acao: `revisao humana do escopo da Sprint 3`
+- Proxima acao: `acompanhar as pendencias de autenticacao na Sprint 3`
 
 > A1 e obrigatoria: o escopo altera o instalador, que escreve na arvore de projetos
 > de terceiros. Erro aqui se propaga para todo adotante.
@@ -154,6 +154,11 @@ simulado.
   substitui `AGENTS.md` — e ponto de entrada, nao resumo autoritativo.
 
 ## Evidencias de Implementacao
+
+- 2026-11-30: checklist 11/11 e teto faturavel historico conferidos.
+  `python3 scripts/nf_gate.py agentes adr --quiet` e
+  `python3 scripts/nf_indice_regras.py --check` passaram.
+  Confianca: ALTA - execucao local e registros inspecionados.
 
 - `python3 -m unittest discover -s tests` — 77 testes, verde
 - `python3 scripts/nf_gate.py` — 7 guards conforme neste repositorio

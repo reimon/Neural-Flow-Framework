@@ -10,7 +10,7 @@
 > 1. **O instalador escreve na arvore de terceiros.** `scripts/nf_install.py` cria e
 >    altera arquivos no repositorio de quem adota. Bug ali nao quebra este projeto —
 >    quebra o de outra pessoa, em silencio.
-> 2. **A implementacao de referencia Azure e real.** `infra/terraform/` gerencia 10
+> 2. **A infraestrutura legada Azure ainda pode conter recursos reais.** `infra/terraform/` gerencia 10
 >    recursos existentes, com **state local** (`terraform.tfstate`, fora do git).
 > 3. **O que e publicado nao volta.** Framework e um contrato de adocao: regra
 >    divulgada errada se propaga para todo projeto instalado.
@@ -45,7 +45,7 @@ Ele reduz o risco de um `plan` destrutivo, mas nao substitui a proibicao de exec
 ### 3. NUNCA versionar segredo
 
 ```text
-scripts/.env               (ignorado — use scripts/.env.example, so placeholders)
+scripts/.env               (ignorado — pode existir em clones com a antiga integracao)
 infra/terraform/*.tfstate  (contem as chaves em texto claro)
 .vscode/mcp.json com chave real
 print/log de variavel de ambiente sensivel
@@ -95,7 +95,7 @@ Antes de executar, **pergunte**:
 2. **Rodar o instalador com `--force`** — sobrescreve artefato existente no alvo.
 3. **Rodar o instalador sobre um diretorio que nao seja um sandbox descartavel.**
 4. **Mexer em `infra/terraform/`**, mesmo so no codigo.
-5. **Alterar `.github/workflows/`** — `reindex.yml` consome segredos do repositorio.
+5. **Alterar `.github/workflows/`** — actions podem consumir segredos do repositorio.
 6. **Remover ou renomear um guard, um codigo de verificacao (S1, V3, P2...) ou um campo
    obrigatorio de template** — e mudanca MAJOR: quebra projeto que ja adotou.
 7. **Publicar qualquer coisa** (release, tag, anuncio, site).
@@ -122,8 +122,7 @@ Antes de executar, **pergunte**:
   embedding, Key Vault com dois segredos, `random_string` gerador de sufixo. Nomes
   **derivados em runtime** — nunca digite um nome de recurso a mao em doc ou script.
 - **CI:** `neural-flow-gates.yml` (testes em 3.10 e 3.12, prova de reprovacao na fixture
-  violadora, prova de aprovacao na conforme, e dogfood: o gate sobre este repositorio) e
-  `reindex.yml` (ingestao Neural-Memory, usa segredos).
+  violadora, prova de aprovacao na conforme, e dogfood: o gate sobre este repositorio).
 - **Hook local:** `core.hooksPath=.githooks`; o pre-commit roda o gate sobre o **stage**.
 - Camadas de protecao que este projeto **nao** tem: backend remoto com lock, gate de
   plan e aprovacao manual de infra. Trate `infra/` como fragil.

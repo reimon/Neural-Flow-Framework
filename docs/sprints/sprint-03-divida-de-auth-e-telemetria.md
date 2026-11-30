@@ -3,14 +3,14 @@
 ## Snapshot Operacional
 
 - App/Escopo: `neural-flow-framework — migracao para Entra ID/RBAC e recorte de telemetria por sprint`
-- Status: `em andamento`
+- Status: `cancelada`
 - Data de inicio: `2026-08-15`
 - Data planejada de conclusao: `2026-08-29`
 - Data real de conclusao: `a definir`
-- Ultima atualizacao: `2026-08-15`
+- Ultima atualizacao: `2026-11-30`
 - Nivel de autonomia: `A1`
-- Blocker principal: `2.1 nao verificavel sem credencial Azure — codigo pronto, execucao pendente`
-- Proxima acao: `rodar a ingestao keyless num ambiente com Entra ID para fechar 2.1`
+- Blocker principal: `nenhum para a retirada do escopo Azure`
+- Proxima acao: `consultar o ADR-015 para a memoria local e seu historico`
 
 > A1 e obrigatoria: o escopo toca autenticacao e segredo (ADR-003) e o Terraform que
 > gerencia 10 recursos reais com state local. O guard S4 reprova A2/A3 aqui.
@@ -89,8 +89,8 @@ a Sprint 2 a registrar consumo como limite superior.
 ### Bloco 2: Divida de autenticacao (ADR-003)
 
 - [ ] 2.1 Migrar a implementacao de referencia para `DefaultAzureCredential`
-  - Arquivo(s): `scripts/nf_azure_auth.py`, `scripts/ingest.py`, `scripts/search.py`,
-    `mcp/neural-memory-server/server.py`
+  - Arquivo(s): [scripts/nf_azure_auth.py](https://github.com/reimon/Neural-Flow-Framework/blob/d508d0b66ddb24529878f59e8e8098ea906ba8a5/scripts/nf_azure_auth.py), `scripts/ingest.py`, [scripts/search.py](https://github.com/reimon/Neural-Flow-Framework/blob/d508d0b66ddb24529878f59e8e8098ea906ba8a5/scripts/search.py),
+    [mcp/neural-memory-server/server.py](https://github.com/reimon/Neural-Flow-Framework/blob/d508d0b66ddb24529878f59e8e8098ea906ba8a5/mcp/neural-memory-server/server.py)
   - Validacao: ingestao roda sem admin key no ambiente
   - Evidencia: **codigo pronto, criterio de aceite NAO atendido.** `nf_azure_auth.py`
     centraliza a decisao: keyless por padrao, `NF_AZURE_AUTH=key` como opt-in explicito
@@ -139,6 +139,17 @@ a Sprint 2 a registrar consumo como limite superior.
   qualquer escrita para e pergunta ao humano (AI_SAFETY, proibicao 1).
 
 ## Evidencias de Implementacao
+
+- 2026-11-30: encerrada por retirada de escopo Azure, conforme ADR-015.
+  Os itens 2.1 e 2.3 ficam como registro do plano original. O recorte por
+  sprint permanece no kit e passou nos testes de telemetria do Codex.
+
+- 2026-11-30: `python3 scripts/nf_azure_smoke.py --sem-openai` terminou com
+  codigo 1 por falta de `AZURE_SEARCH_ENDPOINT`. A ingestao keyless aguarda
+  ambiente autenticado. Confianca: ALTA - preflight executado.
+- 2026-11-30: o recorte de 1.1 passou a preservar os limites de data para o
+  Codex quando nao ha logs do Claude Code. O teste de regressao usa um evento
+  dentro e outro fora do intervalo.
 
 - `python3 -m unittest discover -s tests` — 80 testes, verde
 - `python3 scripts/nf_gate.py` — 7 guards conforme

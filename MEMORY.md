@@ -26,12 +26,11 @@
 - **Governanca de agente:** `AGENTS.md` e a fonte de verdade; as portas por ferramenta sao
   **geradas** de `scripts/nf_agentes.py`; `scripts/nf_indice_regras.py` produz o indice que
   o agente le antes de tudo.
-- **Implementacao de referencia (opcional):** Azure AI Search + Azure OpenAI —
-  `scripts/ingest.py`, `scripts/search.py`, `mcp/neural-memory-server/`,
-  `infra/terraform/`. E referencia, **nao** requisito (ADR-001).
+- **Memoria do projeto:** indice local, ADRs e historico Git. A integracao Azure
+  foi retirada pelo ADR-015. O protocolo Neural-Memory continua opcional.
 - **CI:** `.github/workflows/neural-flow-gates.yml` — testes em 3.10 e 3.12, prova de
   reprovacao (fixture violadora sai 1), prova de aprovacao (fixture conforme sai 0) e
-  dogfood (o gate sobre este repositorio). `reindex.yml` cuida da ingestao Neural-Memory.
+  dogfood (o gate sobre este repositorio).
 - **Hook local:** `core.hooksPath=.githooks`; o pre-commit roda o gate sobre o **stage**.
 
 ## 2. Critical Decisions and Code Patterns
@@ -79,13 +78,10 @@
 - **A instalacao se auto-valida:** o instalador roda o gate ao final e sai 1 se o que ele
   proprio escreveu nao passa.
 
-### Autenticacao Azure (implementacao de referencia)
+### Infraestrutura Azure legada
 
-- **Keyless por padrao, chave so por opt-in explicito.** `scripts/nf_azure_auth.py`
-  centraliza a decisao para `ingest.py`, `search.py` e o servidor MCP. `NF_AZURE_AUTH=key`
-  volta a admin key e avisa em toda execucao. **Sem fallback automatico**: cair na chave
-  sozinho quando o RBAC falha converteria um erro de permissao, que se conserta, em
-  dependencia permanente de segredo, que ninguem mais ve. ADR-003.
+- O ADR-015 retirou a integracao do framework. O historico Git preserva o codigo.
+  O ciclo de vida dos recursos e do state exige autorizacao humana.
 
 ### Terraform
 
@@ -115,7 +111,7 @@
 | Portas de agente | `scripts/nf_agentes.py` | 8 portas geradas + `AGENTS.md` + `CLAUDE.md` + `.agents/skills/` + `.claude/skills/` |
 | Indice de regras | `scripts/nf_indice_regras.py` | deterministico, stdlib pura |
 | Observabilidade | `nf_dashboard.py`, `nf_tokens.py`, `nf_diagrama.py` | HTML auto-contido; telemetria Claude + Codex |
-| Neural-Memory (referencia) | `scripts/ingest.py`, `search.py`, `mcp/`, `infra/terraform/` | Azure; divida de auth em ADR-003 |
+| Neural-Memory | `docs/protocols/neural-memory.md`, memoria versionada e indice local | Protocolo opcional para backends escolhidos pelo adotante |
 
 ## 4. Solutions Log and Lessons Learned
 
@@ -155,14 +151,8 @@ Regras deste log:
 
 ## 5. Pendencias ativas
 
-- [ ] **Rodar `python3 scripts/nf_azure_smoke.py` num ambiente autenticado** - trava o
-      bloco 2 inteiro da Sprint 4; exige `az login`, nao ha como agente sem tenant fechar
-      - sprint alvo: 4, item 1.2
-- [ ] Superar o ADR-003 depois da verificacao - sprint alvo: 4, item 2.2
-- [ ] Desabilitar `local_authentication` no Search e remover a admin key do Key Vault,
-      depois da via keyless verificada - sprint alvo: 4, item 2.3
-- [ ] Migrar o state do Terraform para backend remoto - runbook em
-      `infra/terraform/backend.tf.exemplo`; operacao com o humano presente - sprint alvo: 4
+- 2026-11-30: o ADR-015 retirou a referencia Azure e encerrou o escopo de
+  migracao das Sprints 3 e 4.
 - [ ] Aceitar ou rejeitar o ADR-005 (grafo do graphify) - decisao humana - sprint alvo: 3
 - [ ] Avaliar traducao do framework para ingles - sprint alvo: a definir
 

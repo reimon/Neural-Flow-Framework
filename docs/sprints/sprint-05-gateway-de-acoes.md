@@ -3,14 +3,14 @@
 ## Snapshot Operacional
 
 - App/Escopo: `neural-flow-framework — gateway de acoes para execucao de agentes`
-- Status: `em andamento`
+- Status: `cancelada`
 - Data de inicio: `2026-09-22`
 - Data planejada de conclusao: `2026-10-06`
 - Data real de conclusao: `a definir`
-- Ultima atualizacao: `2026-10-12`
+- Ultima atualizacao: `2026-11-30`
 - Nivel de autonomia: `A1`
-- Blocker principal: `adaptador de sandbox e canal independente de aprovacao ainda pendentes`
-- Proxima acao: `implementar e validar os adaptadores antes de habilitar execucao isolada`
+- Blocker principal: `nenhum`
+- Proxima acao: `usar a validacao local que substituiu o Action Gateway na Sprint 10`
 
 > O gateway e uma fronteira de execucao. Acoes desconhecidas sao negadas; acoes
 > sensiveis ou irreversiveis exigem aprovacao humana interativa para o comando exato.
@@ -84,6 +84,12 @@ auditavel e fail-closed para comandos que um agente tenta rodar.
 
 ## Evidencias de Implementacao
 
+- 2026-11-30: encerramento do escopo remanescente por superacao. O ADR-012
+  retirou o Action Gateway em 2026-11-27, inclusive seu guard. Os seis itens
+  marcados acima registram a entrega historica. A integracao futura com
+  executor e aprovacao assinada perdeu o objeto com a retirada.
+  Confianca: ALTA - ADR aceito, Sprint 10 concluida e gate atual conferidos.
+
 - `2026-10-12`: consolidacao para publicacao autorizada pelo usuario na Sprint 7.
 - `2026-10-12`: API do GitHub reconfirmou main protegida, 1 review obrigatorio,
   os 3 checks obrigatorios e administradores sujeitos a regra.
@@ -93,7 +99,7 @@ auditavel e fail-closed para comandos que um agente tenta rodar.
 - `2026-09-22`: protecao da branch `main` aplicada e verificada pela API do GitHub.
 - `2026-09-22`: politica `required` bloqueia ate existir adaptador de isolamento validado.
 
-## Pendencias para a Proxima Sprint
+## Pendencias historicas superadas pelo ADR-012
 
 - Integrar o gateway a um executor de ferramentas especifico de cada projeto adotante.
 - Substituir a aprovacao interativa por aprovacao assinada quando houver um servico de

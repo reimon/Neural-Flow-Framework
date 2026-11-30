@@ -47,6 +47,7 @@ from nf_guards import (  # noqa: E402
     arquivos, campos, carregar_gate, chave, eh_placeholder, eh_template, ler, numero,
     secao, sem_acento,
 )
+from nf_product_docs import DIR_EXEMPLOS, DOCUMENTOS  # noqa: E402
 from nf_product_docs import diagnostico as diagnosticar_documentos_produto  # noqa: E402
 from nf_tokens import Telemetria, coletar_tokens  # noqa: E402
 
@@ -119,6 +120,10 @@ class Sprint:
     @property
     def progresso(self) -> float:
         return (self.feitos / self.total * 100) if self.total else 0.0
+
+    @property
+    def checklist_concluido(self) -> bool:
+        return self.total > 0 and self.feitos == self.total
 
     @property
     def razao_budget(self) -> float | None:
@@ -1213,6 +1218,8 @@ def area_temporal(pontos: list[tuple[str, int]], cor: str, altura: int = 76) -> 
     ys = [altura - pad - (v / teto) * (altura - 2 * pad) for v in valores]
     linha = " ".join(f"{'M' if i == 0 else 'L'}{x:.2f},{y:.2f}" for i, (x, y) in enumerate(zip(xs, ys)))
     area = linha + f" L{xs[-1]:.2f},{altura - pad:.2f} L{xs[0]:.2f},{altura - pad:.2f} Z"
+    # O ponto e um traco redondo de comprimento zero para manter o diametro em pixels.
+    final = f"M{xs[-1]:.2f},{ys[-1]:.2f} h0"
     ident = f"g{abs(hash(tuple(valores))) % 100000}"
     return f"""<svg class="svg-area" viewBox="0 0 100 {altura}" preserveAspectRatio="none"
  role="img" aria-label="serie temporal, {n} pontos, maximo {teto}">
@@ -1222,8 +1229,10 @@ def area_temporal(pontos: list[tuple[str, int]], cor: str, altura: int = 76) -> 
 <path d="{area}" fill="url(#{ident})"/>
 <path d="{linha}" fill="none" stroke="{cor}" stroke-width="2" vector-effect="non-scaling-stroke"
  stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="{xs[-1]:.2f}" cy="{ys[-1]:.2f}" r="3" fill="{cor}"
- stroke="var(--surface)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+<path d="{final}" fill="none" stroke="var(--surface)" stroke-width="10"
+ stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+<path class="chart-endpoint" d="{final}" fill="none" stroke="{cor}" stroke-width="6"
+ stroke-linecap="round" vector-effect="non-scaling-stroke"/>
 </svg>"""
 
 
@@ -1492,7 +1501,7 @@ AJUDA_PROTOCOLOS = {
     "Vetor de Contexto": "Toda decisao tecnica ancorada em pelo menos uma fonte verificavel — e verificavel quer dizer que a fonte existe. Tambem define qual ferramenta usar para cada classe de pergunta: indice para estrutura, RAG para historico, execucao para comportamento.",
     "Evidencia Sintetica": "Conclusao tecnica depende de prova executada, nao de declaracao textual. Verde no comando de verificacao e a unica condicao para marcar um item como pronto.",
     "Aegis": "Classificacao de dado e zero segredo em prompt, memoria ou artefato. Define as proibicoes absolutas e as acoes que exigem confirmacao humana antes de acontecer.",
-    "Neural-Memory": "Recuperacao semantica no lugar de leitura linear: o agente consulta o indice em vez de carregar arquivos inteiros no prompt. Torna o historico ilimitado com custo proporcional a relevancia.",
+    "Neural-Memory": "Consulte o indice local, os ADRs e o historico Git para localizar fontes. Adotantes podem complementar a consulta com um backend semantico opcional.",
     "ADR Governance": "Decisao arquitetural registrada, numerada e imutavel. Mudanca de rumo gera novo ADR que supera o anterior, nunca edicao do antigo — o porque de cada escolha fica preservado.",
     "Spec-First": "Especificar e passar no gate antes de codificar. Dado de dominio ausente bloqueia o item; nunca vira valor plausivel. Em dominio regulado, 'soar razoavel' e o modo de falha mais caro que existe.",
     "Loop Autonomo": "Execucao prolongada com estado em disco, um item por iteracao, commit escopado. O loop pode ser interrompido e retomado com o mesmo prompt porque nada essencial vive na conversa.",
@@ -1525,11 +1534,33 @@ def ajuda(chave: str, titulo: str, corpo: str, pequeno: bool = False) -> tuple[s
 # intactos: sao dados do adotante, nao texto da interface.
 TRADUCOES_UI = {
     "Ir para o painel": "Skip to dashboard",
-    "Navegacao do painel": "Dashboard navigation",
+    "Visao geral": "Overview",
+    "Area do painel": "Dashboard view",
+    "Navegacao da operacao": "Operations navigation",
+    "Navegacao de governanca": "Project navigation",
+    "Operacao": "Operations",
+    "Sobre": "About",
+    "Retrato gerado em": "Snapshot generated",
     "O que precisa de atencao": "What needs attention",
-    "Sinais dos artefatos para orientar a proxima revisao": "Signals from project files to guide the next review",
-    "Ver pendencias": "Review pending items",
-    "Pendencias": "Pending items",
+    "Ver achados": "View findings",
+    "Ver auditoria": "View audit",
+    "Ver sprint": "View sprint",
+    "Ver sprints": "View sprints",
+    "Ver orcamento": "View budget",
+    "Ver documentos": "View documents",
+    "Ver divergencias": "View discrepancies",
+    "Ver atualizacoes": "View updates",
+    "Ver outras pendencias": "Show more items",
+    "Ver detalhes da sprint": "View sprint details",
+    "Ver historico de sprints": "View sprint history",
+    "Ver verificacoes": "View checks",
+    "Nenhuma verificacao ativa": "No active checks",
+    "Nenhum resultado de verificacao neste retrato.": "No check results in this snapshot.",
+    " verificacoes aprovadas": " checks passed",
+    "Indicadores do projeto": "Project indicators",
+    "Orcamento": "Budget",
+    "Ritmo": "Activity",
+    "Bloqueio": "Blocker",
     "Controles": "Controls",
     "Skills": "Skills",
     "Projeto": "Project",
@@ -1540,10 +1571,7 @@ TRADUCOES_UI = {
     "Historico": "History",
     "Documentos": "Documents",
     "Resumo": "Overview",
-    "Retrato local gerado em ": "Local snapshot generated ",
-    "Os dados mudam quando o painel e gerado novamente.": "Data changes when the dashboard is generated again.",
     "Verificados ao gerar este retrato, sobre a arvore de trabalho": "Verified when generating this snapshot, against the working tree",
-    "Ver documentos e modelos": "View documents and templates",
     "Proxima acao registrada": "Recorded next action",
     "Nenhuma proxima acao registrada.": "No next action recorded.",
     "Nenhuma sprint encontrada em andamento.": "No sprint in progress.",
@@ -1551,31 +1579,32 @@ TRADUCOES_UI = {
     "nenhuma sprint em andamento": "no sprint in progress",
     "nenhum controle ativo": "no active controls",
     "Nenhum controle ativo para avaliar este projeto.": "No active controls to evaluate this project.",
-    "Configure os artefatos e gere o painel novamente para verificar o estado.": "Configure project files and generate the dashboard again to verify its status.",
-    "Sem verificacao ativa": "No active verification",
+    "Confira o que falta para executar as verificacoes.": "See what is needed to run checks.",
     "Os controles ativos deste retrato estao conformes.": "Active controls in this snapshot pass.",
-    "Acompanhe o consumo e mantenha as evidencias atualizadas.": "Track usage and keep evidence up to date.",
-    "Verificacoes conformes": "Checks pass",
-    " pontos precisam de revisao.": " items need review.",
-    "Comece pelos controles reprovados, bloqueios e prazos.": "Start with failed controls, blocked work, and deadlines.",
-    "Revisao pendente": "Review pending",
+    "1 ponto precisa de revisao": "1 item needs review",
+    " pontos precisam de revisao": " items need review",
+    "Abra uma pendencia para ver a evidencia ou o registro que precisa de revisao.": "Open an item to see the evidence or record that needs review.",
+    " reprovou": " failed",
     "Corrija os achados desta verificacao.": "Address the findings from this check.",
-    " achados criticos no ultimo audit": " critical findings in the last audit",
+    "1 achado critico na ultima auditoria": "1 critical finding in the last audit",
+    " achados criticos na ultima auditoria": " critical findings in the last audit",
     "Revise o relatorio e confirme a correcao.": "Review the report and verify the fix.",
     " sprints em andamento": " sprints in progress",
     "A mais recente aparece em destaque. Revise os status no historico.": "The latest one is highlighted. Review statuses in the history.",
     " com bloqueio": " blocked",
     "Revise os itens bloqueados e registre o proximo passo.": "Review blocked items and record the next step.",
     " com checklist concluido": " with a completed checklist",
+    "Checklist concluido": "Checklist complete",
     "Revise as evidencias e atualize o status da sprint.": "Review evidence and update the sprint status.",
     " itens abertos. Revise o prazo planejado.": " open items. Review the planned deadline.",
-    " do budget": " of budget",
+    " do orcamento de tokens": " of the token budget",
     "Revise o consumo declarado e a mitigacao registrada.": "Review declared usage and recorded mitigation.",
     "Base documental precisa de revisao": "Document baseline needs review",
     "Confira lacunas, mapeamento e aprovacoes dos documentos.": "Check gaps, mapping, and document approvals.",
+    "1 divergencia aguardando revisao": "1 discrepancy awaiting review",
     " divergencias aguardando revisao": " discrepancies awaiting review",
     "Revise as decisoes pendentes antes de continuar o loop.": "Review pending decisions before continuing the loop.",
-    "Nenhuma pendencia identificada nos sinais disponiveis. Confira tambem os controles inativos e os registros ausentes.": "No pending issues identified in the available signals. Also check inactive controls and missing records.",
+    "Nenhuma pendencia nos dados deste retrato.": "No outstanding items in this snapshot.",
     "Nenhuma sprint registrada.": "No sprint recorded.",
     "vence na data deste retrato": "due on this snapshot date",
     "Documentos do projeto": "Project documents",
@@ -1595,17 +1624,32 @@ TRADUCOES_UI = {
     "Alterado apos aprovacao": "Changed after approval",
     "Incompleto": "Incomplete",
     "Ausente": "Missing",
-    "Nenhum arquivo mapeado": "No file mapped",
+    "Encontrado": "Found",
+    "Mapeamento pendente": "Mapping required",
+    "Nao se aplica": "Not applicable",
+    "Caminho no projeto": "Path in project",
+    "Detalhes do diagnostico": "Diagnostic details",
+    "Prompt para criar": "Creation prompt",
+    "Revisar documento": "Review document",
+    "Corrigir e revisar": "Fix and review",
+    "Revisar nova versao": "Review new version",
+    "Como revisar": "How to review",
+    "Cole o prompt no assistente para conferir o documento e as lacunas.": "Paste the prompt into your assistant to check the document and identify gaps.",
+    "Confira a versao final. Quando estiver de acordo, diga": "Check the final version. When you agree, say",
+    "Aprovo esta versao": "I approve this version",
+    "Apos o registro, recarregue o painel para ver Aprovado em verde.": "After the approval is recorded, reload the dashboard to see Approved in green.",
+    "Revisado por": "Reviewed by",
+    "Registro da aprovacao": "Approval record",
+    "Cole este prompt no assistente de IA com o repositorio aberto.": "Paste this prompt into your AI assistant with the repository open.",
+    "Copiar prompt": "Copy prompt",
+    "Prompt copiado.": "Prompt copied.",
+    "Texto selecionado. Use Ctrl+C ou Command+C.": "Text selected. Use Ctrl+C or Command+C.",
+    "Fechar prompt": "Close prompt",
     "Ver exemplo": "View example",
     "Exemplo do Neural-Flow. Adapte ao seu projeto.": "Neural-Flow example. Adapt it to your project.",
     "Fechar exemplo": "Close example",
     "Exemplo indisponivel nesta instalacao. Reinstale o Neural-Flow para restaurar os modelos oficiais.": "Example unavailable in this installation. Reinstall Neural-Flow to restore the official models.",
     "O diagnostico esta disponivel. O gate de sprints sera ativado quando o projeto adotar a base documental.": "Diagnostics are available. The sprint gate will activate when the project adopts the document baseline.",
-    "A base aprovada esta vigente.": "The approved baseline is current.",
-    "Solicite a revisao da IA e registre a aprovacao do usuario.": "Request an AI review and record user approval.",
-    "Abra o arquivo e complete as lacunas listadas.": "Open the file and fill in the listed gaps.",
-    "Mapeie um documento existente em .neural-flow.json ou crie-o usando o exemplo.": "Map an existing document in .neural-flow.json or create one from the example.",
-    "A justificativa de nao aplicabilidade foi aprovada.": "The not-applicable rationale was approved.",
     "Proxima acao: revisao da IA e aprovacao do usuario.": "Next: AI review and user approval.",
     "Arquivo": "File",
     "nao se aplica: ": "not applicable: ",
@@ -1850,31 +1894,22 @@ def script_idioma() -> str:
 def script_interface() -> str:
     return """<script id="nf-dashboard-navigation">
 (() => {
-  const links = [...document.querySelectorAll('.section-nav a')];
+  const views = [...document.querySelectorAll('.view-nav a')];
+  const sections = [...document.querySelectorAll('.section-nav a')];
   const select = () => {
-    const target = location.hash || '#resumo';
-    links.forEach(link => {
-      if (link.getAttribute('href') === target) link.setAttribute('aria-current', 'location');
+    const target = document.getElementById(location.hash.slice(1));
+    const view = target?.closest('.dashboard-view, .alternate-view')?.id || 'painel';
+    views.forEach(link => {
+      if (link.hash === '#' + view) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+    sections.forEach(link => {
+      if (link.hash === location.hash) link.setAttribute('aria-current', 'location');
       else link.removeAttribute('aria-current');
     });
   };
-  const govIds = new Set(['skills', 'ficha-projeto', 'atualizacoes', 'documentos-produto', 'protocolos', 'governanca']);
-  const syncView = () => {
-    const hash = (location.hash || '').replace('#', '');
-    if (govIds.has(hash)) {
-      const el = document.getElementById('view-gov');
-      if (el) el.checked = true;
-    } else if (hash === 'sobre' || hash === 'view-about') {
-      const el = document.getElementById('view-about');
-      if (el) el.checked = true;
-    }
-  };
-  window.addEventListener('hashchange', () => { select(); syncView(); });
+  window.addEventListener('hashchange', select);
   select();
-  syncView();
-  document.querySelector('.skip-link').addEventListener('click', () => {
-    document.getElementById('view-dashboard').checked = true;
-  });
   const themes = [...document.querySelectorAll('[name=theme]')];
   try {
     const saved = localStorage.getItem('nf-dashboard-theme');
@@ -1884,6 +1919,25 @@ def script_interface() -> str:
   themes.forEach(theme => theme.addEventListener('change', () => {
     try { localStorage.setItem('nf-dashboard-theme', theme.id); } catch (_) {}
   }));
+  document.querySelectorAll('[data-copy-prompt]').forEach(button => {
+    button.addEventListener('click', async () => {
+      const source = document.getElementById(button.dataset.copyPrompt);
+      const feedback = button.parentElement.querySelector('[role=status]');
+      const [copied, manual] = feedback.children;
+      copied.hidden = manual.hidden = true;
+      try {
+        await navigator.clipboard.writeText(source.textContent);
+        copied.hidden = false;
+      } catch (_) {
+        const range = document.createRange();
+        range.selectNodeContents(source);
+        const selection = window.getSelection();
+        selection.removeAllRanges();
+        selection.addRange(range);
+        manual.hidden = false;
+      }
+    });
+  });
 })();
 </script>"""
 
@@ -1984,6 +2038,83 @@ def card(titulo: str, corpo: str, sub: str = "", extra: str = "") -> str:
     )
 
 
+def prompt_criacao_documento(doc: dict) -> str:
+    papel, titulo, destino = doc["id"], doc["titulo"], doc["arquivo_sugerido"]
+    modelo = DOCUMENTOS[papel][2]
+    exemplo_instalado = DIR_EXEMPLOS / f"{Path(modelo).stem}.md.example"
+    return f"""Crie o documento {titulo} para este projeto em {destino}.
+
+Na raiz do projeto, rode o diagnostico atual antes de criar o arquivo.
+python3 scripts/nf_product_docs.py --root .
+
+Se ja houver um documento equivalente, preserve-o e informe o caminho. Se houver
+candidatos ambiguos, mostre as opcoes e aguarde minha escolha.
+
+Use {exemplo_instalado.as_posix()} como modelo. Se ele estiver ausente,
+procure templates/product-docs/{modelo} no Neural-Flow. Consulte o codigo e a
+documentacao existentes. Registre informacoes sem evidencia como pendencias.
+Preserve os arquivos existentes e deixe o documento aguardando revisao.
+
+Rode novamente o diagnostico e confira se {titulo} mostra o caminho real.
+Se for necessario mapear o documento, ajuste product_docs.documents.{papel}.path
+em .neural-flow.json, preservando as demais configuracoes e aprovacoes.
+
+Atualize o painel a partir da raiz do projeto.
+python3 scripts/nf_dashboard.py --root .
+
+Informe o caminho do documento e mostre .neural-flow/dashboard.html atualizado."""
+
+
+def prompt_revisao_documento(doc: dict) -> str:
+    return f"""Ajude-me a revisar o documento {doc["titulo"]} em {doc["arquivo"]}.
+
+Abra o arquivo e rode o diagnostico na raiz do projeto.
+python3 scripts/nf_product_docs.py --root . --format json
+
+Confira as secoes exigidas e revise o conteudo com base no codigo e na
+documentacao. Aponte lacunas, contradicoes, criterios sem evidencia e decisoes
+pendentes. Separe bloqueios de revisao de pendencias que podem ficar registradas.
+Explique o que precisa da minha resposta e proponha correcoes.
+Edite o documento somente apos eu concordar com as correcoes.
+
+Rode o diagnostico novamente depois das correcoes. Quando o documento
+estiver estruturalmente completo e a revisao estiver resolvida, apresente a
+versao final com o campo sha256 do diagnostico e aguarde minha aprovacao
+explicita dessa versao. Peca o nome do revisor e a referencia da aprovacao
+(por exemplo, o link da revisao ou uma nota identificavel).
+
+Depois de eu aprovar e confirmar esses dados, registre a aprovacao desta versao.
+python3 scripts/nf_product_docs.py --root . --approve {doc["id"]} --by "<nome confirmado>" --evidence "<referencia confirmada>" --expected-sha256 "<sha256 da versao revisada>"
+
+Se o comando informar mudanca de versao, revise o arquivo atual e peca nova
+aprovacao. Ao registrar com sucesso, confira se o diagnostico mostra aprovado.
+Atualize o dashboard e indique onde ver o status Aprovado.
+python3 scripts/nf_dashboard.py --root ."""
+
+
+def janela_prompt_documento(alvo: str, rotulo: str, titulo: str, prompt: str,
+                            guia: str = "") -> tuple[str, str]:
+    texto = f"{alvo}-texto"
+    botao = (
+        f'<button type="button" class="doc-example-trigger doc-prompt-trigger" popovertarget="{alvo}" '
+        f'aria-haspopup="dialog" aria-controls="{alvo}">{e(rotulo)}</button>'
+    )
+    janela = (
+        f'<div popover id="{alvo}" class="pop doc-pop" role="dialog" aria-label="{e(titulo)}">'
+        f'<div class="doc-pop-head"><h3>{e(titulo)}</h3>'
+        f'<button type="button" class="pop-x" popovertarget="{alvo}" '
+        'popovertargetaction="hide" aria-label="Fechar prompt">&times;</button></div>'
+        '<div class="doc-pop-body">'
+        f'{guia}<div class="doc-copy"><button type="button" class="doc-example-trigger" '
+        f'data-copy-prompt="{texto}">Copiar prompt</button>'
+        '<span role="status"><span hidden>Prompt copiado.</span>'
+        '<span hidden>Texto selecionado. Use Ctrl+C ou Command+C.</span></span></div>'
+        f'<pre class="doc-example doc-prompt-text" id="{texto}">{e(prompt)}</pre>'
+        '</div></div>'
+    )
+    return botao, janela
+
+
 def data_snapshot(d: Dados) -> date | None:
     """Usa o carimbo do retrato, sem fazer a demo variar com o relogio."""
     try:
@@ -1995,48 +2126,59 @@ def data_snapshot(d: Dados) -> date | None:
 def prioridades(d: Dados) -> list[tuple[str, str, str]]:
     """Sinais para revisao, sem inferir aprovacao ou alterar artefatos."""
     itens = []
-    for g in d.guards:
+    for i, g in enumerate(d.guards, 1):
         if g["estado"] == "fail":
-            itens.append((g["protocolo"], "Corrija os achados desta verificacao.", "guards"))
+            primeiro = next(iter(g["achados"]), None)
+            detalhe = (f'{primeiro["codigo"]} — {primeiro["msg"]}' if primeiro else
+                       g.get("motivo") or "Corrija os achados desta verificacao.")
+            itens.append((f'{g["protocolo"]} reprovou', detalhe, f"guard-{i}"))
     criticos = d.smoke.get("achados", {}).get("critical", 0)
     if criticos:
-        itens.append((f"{criticos} achados criticos no ultimo audit",
-                      "Revise o relatorio e confirme a correcao.", "smoke"))
+        rotulo = ("1 achado critico na ultima auditoria" if criticos == 1
+                  else f"{criticos} achados criticos na ultima auditoria")
+        itens.append((rotulo, "Revise o relatorio e confirme a correcao.", "smoke"))
     ativas = [s for s in d.sprints if s.status == "em andamento"]
-    if len(ativas) > 1:
-        itens.append((f"{len(ativas)} sprints em andamento",
-                      "A mais recente aparece em destaque. Revise os status no historico.", "historico"))
     referencia = data_snapshot(d)
-    for s in d.sprints:
+    prazos, consumos, checklists = [], [], []
+    for i, s in enumerate(d.sprints, 1):
         if s.status not in {"em andamento", "bloqueada"}:
             continue
-        tem_blocker = (s.blocker and not eh_placeholder(s.blocker)
-                       and chave(s.blocker) not in {"nenhum", "nenhuma", "nao se aplica", "n/a", "-"})
+        destino = f"registro-sprint-{i}"
+        blocker = chave(s.blocker)
+        tem_blocker = (blocker and not eh_placeholder(s.blocker)
+                       and blocker not in {"nenhum", "nenhuma", "nao se aplica", "n/a", "-"}
+                       and not blocker.startswith(("nenhum para ", "nenhuma para ")))
         if s.status == "bloqueada" or s.bloqueados or tem_blocker:
             detalhe = s.blocker if tem_blocker else "Revise os itens bloqueados e registre o proximo passo."
-            itens.append((f"Sprint {s.numero} com bloqueio", detalhe, "historico"))
-        if s.total and s.feitos == s.total and s.status == "em andamento":
-            itens.append((f"Sprint {s.numero} com checklist concluido",
-                          "Revise as evidencias e atualize o status da sprint.", "historico"))
+            rotulo = "com checklist concluido" if s.checklist_concluido else "com bloqueio"
+            itens.append((f"Sprint {s.numero} {rotulo}", detalhe, destino))
+        elif s.checklist_concluido and s.status == "em andamento":
+            checklists.append((f"Sprint {s.numero} com checklist concluido",
+                               "Revise as evidencias e atualize o status da sprint.", destino))
         elif referencia and s.total > s.feitos:
             try:
                 atraso = (referencia - date.fromisoformat(s.prazo)).days
             except (ValueError, TypeError):
                 atraso = 0
             if atraso > 0:
-                itens.append((f"Sprint {s.numero}: {atraso} dias em atraso",
-                              f"{s.total - s.feitos} itens abertos. Revise o prazo planejado.", "historico"))
+                prazos.append((f"Sprint {s.numero}: {atraso} dias em atraso",
+                               f"{s.total - s.feitos} itens abertos. Revise o prazo planejado.", destino))
         if s.razao_budget is not None and s.razao_budget >= .7:
-            itens.append((f"Sprint {s.numero}: {s.razao_budget:.0%} do budget",
-                          "Revise o consumo declarado e a mitigacao registrada.", "finops"))
+            consumos.append((f"Sprint {s.numero}: {s.razao_budget:.0%} do orcamento de tokens",
+                             "Revise o consumo declarado e a mitigacao registrada.", "finops"))
+    itens.extend(prazos + consumos + checklists)
+    if len(ativas) > 1:
+        itens.append((f"{len(ativas)} sprints em andamento",
+                      "A mais recente aparece em destaque. Revise os status no historico.", "historico"))
     docs = d.documentos_produto
     if docs.get("configuration_error") or docs.get("enabled") and not docs.get("ready"):
         itens.append(("Base documental precisa de revisao",
                       "Confira lacunas, mapeamento e aprovacoes dos documentos.", "documentos-produto"))
     divergencias = d.loop.get("divergencias", 0) if d.loop.get("ativo") else 0
     if divergencias:
-        itens.append((f"{divergencias} divergencias aguardando revisao",
-                      "Revise as decisoes pendentes antes de continuar o loop.", "loop"))
+        rotulo = ("1 divergencia aguardando revisao" if divergencias == 1
+                  else f"{divergencias} divergencias aguardando revisao")
+        itens.append((rotulo, "Revise as decisoes pendentes antes de continuar o loop.", "loop"))
     if d.atualizacoes.get("status") == "pendente":
         n_pend = len(d.atualizacoes.get("pendencias", []))
         itens.append((
@@ -2100,6 +2242,13 @@ def render(d: Dados, rel_grafo: str = "graphify-out/") -> str:
         except (ValueError, TypeError):
             restante = "prazo nao definido"
         aut_alerta = ativa.autonomia.upper() in ("A2", "A3")
+        proxima_acao = e(ativa.proxima_acao or "Nenhuma proxima acao registrada.")
+        sprint_resumo = f"""
+          <p class="sprint-resumo-titulo">{e(ativa.titulo)}</p>
+          <p class="sprint-resumo-progresso">{ativa.feitos} de {ativa.total} itens <span>{e(restante)}</span></p>
+          {barra(ativa.progresso, "var(--series-1)", 6)}
+          <div class="next-step"><span>Proxima acao registrada</span><p>{proxima_acao}</p></div>
+          <a class="overview-link" href="#sprint">Ver detalhes da sprint</a>"""
         corpo_sprint = f"""
         <p class="sprint-title">{e(ativa.titulo)}</p>
         <div class="row">
@@ -2117,14 +2266,15 @@ def render(d: Dados, rel_grafo: str = "graphify-out/") -> str:
             </dl>
           </div>
         </div>
-        <div class="next-step"><span>Proxima acao registrada</span><p>{e(ativa.proxima_acao or 'Nenhuma proxima acao registrada.')}</p></div>"""
+        <div class="next-step"><span>Proxima acao registrada</span><p>{proxima_acao}</p></div>"""
     else:
         corpo_sprint = ('<p class="vazio">Nenhuma sprint encontrada em andamento. '
                         'Confira o historico ou registre uma sprint em <code>docs/sprints/</code>.</p>')
+        sprint_resumo = corpo_sprint + '<a class="overview-link" href="#historico">Ver historico de sprints</a>'
 
     # ── Guards ──
     linhas_g = []
-    for g in d.guards:
+    for i, g in enumerate(d.guards, 1):
         det = f'<p class="nota">{e(g["motivo"])}</p>' if g.get("motivo") else ""
         if g["achados"]:
             itens = "".join(
@@ -2135,12 +2285,13 @@ def render(d: Dados, rel_grafo: str = "graphify-out/") -> str:
                      if len(g["achados"]) > 5 else "")
             det = f'<ul class="achados">{itens}{resto}</ul>'
         linhas_g.append(
-            f'<div class="guard {g["estado"]}"><div class="guard-h">'
+            f'<div class="guard {g["estado"]}" id="guard-{i}" tabindex="-1"><div class="guard-h">'
             f'<span class="guard-n">{e(g["protocolo"])}</span>{pill(g["estado"])}</div>'
             f'<span class="guard-d">{e(g["o_que"])}</span>'
             f'<code class="guard-c">nf_gate.py {e(g["nome"])}</code>{det}</div>'
         )
-    corpo_guards = f'<div class="guards">{"".join(linhas_g)}</div>'
+    corpo_guards = (f'<div class="guards">{"".join(linhas_g)}</div>' if linhas_g else
+                    '<p class="vazio">Nenhum resultado de verificacao neste retrato.</p>')
     if not d.guards_locais and not d.guards_importados:
         corpo_guards += (
             '<p class="nota"><strong class="warn-t">Framework nao instalado neste '
@@ -2416,17 +2567,21 @@ def render(d: Dados, rel_grafo: str = "graphify-out/") -> str:
     botao_h, janela_h = ajuda("historico", titulo_h, corpo_h)
     janelas.append(janela_h)
     if d.sprints:
+        marca_checklist = '<br><span class="muted small">Checklist concluido</span>'
         linhas_s = "".join(
-            f'<tr><td>{e(s.numero)}</td><td>{e(s.titulo)}</td>'
-            f'<td>{e(s.status)}</td><td class="mono">{e(s.autonomia)}</td>'
+            f'<tr id="registro-sprint-{i}" tabindex="-1"><td>{e(s.numero)}</td><td>{e(s.titulo)}</td>'
+            f'<td>{e(s.status)}'
+            f'{marca_checklist if s.status == "bloqueada" and s.checklist_concluido else ""}'
+            f'</td><td class="mono">{e(s.autonomia)}</td>'
             f'<td>{s.feitos}/{s.total}</td>'
+            f'<td>{e(s.prazo or "—")}</td><td>{e(s.blocker or "—")}</td>'
             f'<td class="mono">{fmt(s.consumo)} / {fmt(s.budget)}</td></tr>'
-            for s in d.sprints
+            for i, s in enumerate(d.sprints, 1)
         )
         corpo_hist = (
             '<div class="tbl-scroll"><table class="tbl">'
             '<thead><tr><th>#</th><th>Titulo</th><th>Status</th>'
-            '<th>Aut.</th><th>Itens</th><th>Tokens</th></tr></thead>'
+            '<th>Aut.</th><th>Itens</th><th>Prazo</th><th>Bloqueio</th><th>Tokens</th></tr></thead>'
             f'<tbody>{linhas_s}</tbody></table></div>'
         )
         card_hist = (f'<section class="card wide" id="historico"><h2>Historico de sprints{botao_h}</h2>'
@@ -2441,33 +2596,70 @@ def render(d: Dados, rel_grafo: str = "graphify-out/") -> str:
         "aguardando_revisao": ("&#9679;", "Aguardando revisao", "idle"),
         "alterado_apos_aprovacao": ("&#8635;", "Alterado apos aprovacao", "bad"),
         "incompleto": ("&#9888;", "Incompleto", "bad"),
-        "ausente": ("&#8212;", "Ausente", "idle"),
     }
+    acoes_revisao = {
+        "aguardando_revisao": "Revisar documento",
+        "alterado_apos_aprovacao": "Revisar nova versao",
+        "incompleto": "Corrigir e revisar",
+    }
+    guia_revisao = (
+        '<ol class="doc-review-steps">'
+        '<li>Cole o prompt no assistente para conferir o documento e as lacunas.</li>'
+        '<li>Confira a versao final. Quando estiver de acordo, diga <strong>Aprovo esta versao</strong>.</li>'
+        '<li>Apos o registro, recarregue o painel para ver Aprovado em verde.</li></ol>'
+    )
     for doc in d.documentos_produto.get("documents", []):
-        icone_doc, rotulo_doc, estado_doc = rotulos_doc.get(
-            doc["status"], ("&#9679;", "Aguardando revisao", "idle")
-        )
-        arquivo_doc = (f'<code class="mono">{e(doc["arquivo"])}</code>'
-                       if doc.get("arquivo") else '<span class="muted">Nenhum arquivo mapeado</span>')
-        lacunas = "".join(f"<li>{e(item)}</li>" for item in doc.get("lacunas", []))
-        candidatos = "".join(f"<li>{e(item)}</li>" for item in doc.get("candidatos", []))
-        detalhes_doc = (f'<ul class="doc-gaps">{lacunas}{candidatos}</ul>'
-                        if lacunas or candidatos else "")
+        caminho_doc, acao_doc = "", ""
+        titulo_doc = e(doc["titulo"])
+        papel = e(doc["id"])
         if doc.get("arquivo"):
-            proxima = ('Abra o arquivo e complete as lacunas listadas.' if doc["status"] in {"incompleto", "alterado_apos_aprovacao"}
-                       else 'Solicite a revisao da IA e registre a aprovacao do usuario.'
-                       if doc["status"] == "aguardando_revisao" else
-                       'A justificativa de nao aplicabilidade foi aprovada.'
-                       if doc.get("revisao") == "nao_se_aplica" else 'A base aprovada esta vigente.')
+            estado = '<span class="pill doc-found">Encontrado</span>'
+            icone_doc, rotulo_doc, estado_doc = rotulos_doc[doc["status"]]
+            caminho_doc = (
+                f'<div class="doc-path"><span>Caminho no projeto</span><code>{e(doc["arquivo"])}</code></div>'
+                f'<span class="pill {estado_doc}"><span aria-hidden="true">{icone_doc}</span>{rotulo_doc}</span>'
+            )
+            if aprovacao := doc.get("aprovacao"):
+                data = e(aprovacao["date"])
+                quando = f' em <time datetime="{data}">{data}</time>' if data else ""
+                caminho_doc += (
+                    f'<p class="doc-approval">Revisado por <strong>{e(aprovacao["reviewer"])}</strong>{quando}</p>'
+                    '<details class="doc-diagnostic"><summary>Registro da aprovacao</summary>'
+                    f'<p>{e(aprovacao["evidence"])}</p></details>'
+                )
+            elif rotulo := acoes_revisao.get(doc["status"]):
+                acao_doc, janela = janela_prompt_documento(
+                    f"revisao-documento-{papel}", rotulo, f'Como revisar {doc["titulo"]}',
+                    prompt_revisao_documento(doc), guia_revisao,
+                )
+                janelas.append(janela)
+        elif doc.get("arquivo_sugerido"):
+            estado = '<span class="pill idle">Ausente</span>'
+            acao_doc, janela = janela_prompt_documento(
+                f"prompt-documento-{papel}", "Prompt para criar", f'Prompt para criar {doc["titulo"]}',
+                prompt_criacao_documento(doc),
+                '<p class="sub">Cole este prompt no assistente de IA com o repositorio aberto.</p>',
+            )
+            janelas.append(janela)
+        elif doc.get("estrutura") == "nao_se_aplica":
+            estado = '<span class="pill idle">Nao se aplica</span>'
         else:
-            proxima = ('Mapeie um documento existente em .neural-flow.json ou crie-o usando o exemplo.'
-                       if doc["status"] != "aprovado" else 'A justificativa de nao aplicabilidade foi aprovada.')
+            estado = '<span class="pill bad">Mapeamento pendente</span>'
+        detalhes_doc = ""
+        if not doc.get("arquivo_sugerido"):
+            detalhes = dict.fromkeys(doc.get("lacunas", []) + doc.get("candidatos", []))
+            if detalhes:
+                itens = "".join(f"<li>{e(item)}</li>" for item in detalhes)
+                detalhes_doc = (
+                    '<details class="doc-diagnostic"><summary>Detalhes do diagnostico</summary>'
+                    f'<ul class="doc-gaps">{itens}</ul></details>'
+                )
         sample = doc.get("exemplo")
         if sample is None:
             corpo_exemplo = '<p class="vazio">Exemplo indisponivel nesta instalacao. Reinstale o Neural-Flow para restaurar os modelos oficiais.</p>'
         else:
             corpo_exemplo = f'<pre class="doc-example">{e(sample)}</pre>'
-        alvo_exemplo = f"exemplo-documento-{e(doc['id'])}"
+        alvo_exemplo = f"exemplo-documento-{papel}"
         janelas.append(
             f'<div popover id="{alvo_exemplo}" class="pop doc-pop" role="dialog" '
             f'aria-label="Exemplo: {e(doc["titulo"])}">'
@@ -2478,13 +2670,11 @@ def render(d: Dados, rel_grafo: str = "graphify-out/") -> str:
             f'<div class="doc-pop-body">{corpo_exemplo}</div></div>'
         )
         linhas_doc.append(
-            f'<article class="doc-card"><div class="doc-card-head"><div><h3>{e(doc["titulo"])}</h3>'
-            f'<p>{e(doc["descricao"])}</p></div><span class="pill {estado_doc}">'
-            f'<span aria-hidden="true">{icone_doc}</span>{e(rotulo_doc)}</span></div>'
-            f'<div class="doc-path"><span>Arquivo</span>{arquivo_doc}</div>{detalhes_doc}'
-            f'<p class="doc-next">Proxima acao: {e(proxima)}</p>'
+            f'<article class="doc-card"><div class="doc-card-head"><h3>{titulo_doc}</h3>{estado}'
+            f'<p>{e(doc["descricao"])}</p></div>{caminho_doc}{detalhes_doc}'
+            f'<div class="doc-actions">{acao_doc}'
             f'<button type="button" class="doc-example-trigger" popovertarget="{alvo_exemplo}" '
-            f'aria-haspopup="dialog" aria-controls="{alvo_exemplo}">Ver exemplo</button></article>'
+            f'aria-haspopup="dialog" aria-controls="{alvo_exemplo}">Ver exemplo</button></div></article>'
         )
     doc_aviso = ""
     if not d.documentos_produto.get("enabled"):
@@ -2954,28 +3144,44 @@ def render(d: Dados, rel_grafo: str = "graphify-out/") -> str:
         janelas.append(janela)
 
     pendencias = prioridades(d)
-    corpo_prioridades = ''.join(
-        f'<li><a href="#{alvo}"><span class="priority-index">{i:02}</span><span><strong>{e(titulo)}</strong>'
-        f'<span class="priority-detail">{e(detalhe)}</span></span><span class="priority-arrow" aria-hidden="true">↗</span></a></li>'
-        for i, (titulo, detalhe, alvo) in enumerate(pendencias, 1)
+    acoes_prioridades = {
+        "smoke": "Ver auditoria", "historico": "Ver sprints", "finops": "Ver orcamento",
+        "documentos-produto": "Ver documentos", "loop": "Ver divergencias",
+        "atualizacoes": "Ver atualizacoes",
+    }
+    acoes_prioridades.update(
+        (f"registro-sprint-{i}", "Ver sprint") for i in range(1, len(d.sprints) + 1)
     )
-    corpo_prioridades = (f'<ol class="priority-list">{corpo_prioridades}</ol>' if pendencias else
-                         '<p class="vazio">Nenhuma pendencia identificada nos sinais disponiveis. Confira tambem os controles inativos e os registros ausentes.</p>')
+    linhas_prioridades = [
+        f'<li><a href="#{alvo}"><span><strong>{e(titulo)}</strong>'
+        f'<span class="priority-detail">{e(detalhe)}</span></span>'
+        f'<span class="priority-action">{acoes_prioridades.get(alvo, "Ver achados")}</span></a></li>'
+        for titulo, detalhe, alvo in pendencias
+    ]
+    limite_prioridades = 4
+    corpo_prioridades = '<p class="vazio">Nenhuma pendencia nos dados deste retrato.</p>'
     if pendencias:
-        resumo_status = f"{len(pendencias)} pontos precisam de revisao."
-        resumo_detalhe = "Comece pelos controles reprovados, bloqueios e prazos."
+        visiveis = "".join(linhas_prioridades[:limite_prioridades])
+        corpo_prioridades = f'<ul class="priority-list">{visiveis}</ul>'
+        if restantes := linhas_prioridades[limite_prioridades:]:
+            corpo_prioridades += (
+                f'<details class="priority-more"><summary>Ver outras pendencias ({len(restantes)})</summary>'
+                f'<ul class="priority-list">{"".join(restantes)}</ul></details>'
+            )
+        resumo_status = ("1 ponto precisa de revisao" if len(pendencias) == 1
+                         else f"{len(pendencias)} pontos precisam de revisao")
+        resumo_detalhe = "Abra uma pendencia para ver a evidencia ou o registro que precisa de revisao."
         resumo_tipo = "attention"
-        resumo_rotulo = "Revisao pendente"
     elif not guards_ativos:
         resumo_status = "Nenhum controle ativo para avaliar este projeto."
-        resumo_detalhe = "Configure os artefatos e gere o painel novamente para verificar o estado."
+        resumo_detalhe = "Confira o que falta para executar as verificacoes."
         resumo_tipo = "neutral"
-        resumo_rotulo = "Sem verificacao ativa"
     else:
         resumo_status = "Os controles ativos deste retrato estao conformes."
-        resumo_detalhe = "Acompanhe o consumo e mantenha as evidencias atualizadas."
+        resumo_detalhe = ""
         resumo_tipo = "healthy"
-        resumo_rotulo = "Verificacoes conformes"
+    resumo_controles = (f"{guards_pass}/{guards_ativos} verificacoes aprovadas" if guards_ativos
+                        else "Nenhuma verificacao ativa")
 
     meses = ("jan", "fev", "mar", "abr", "mai", "jun",
              "jul", "ago", "set", "out", "nov", "dez")
@@ -2998,6 +3204,7 @@ def render(d: Dados, rel_grafo: str = "graphify-out/") -> str:
         gerado=e(d.gerado_em),
         tiles=html_tiles,
         sprint=corpo_sprint,
+        sprint_resumo=sprint_resumo,
         guards=corpo_guards,
         fonte_guards=("Evidencia da execucao salva no relatorio JSON." if d.guards_importados
                       else "Verificados ao gerar este retrato, sobre a arvore de trabalho"),
@@ -3013,13 +3220,11 @@ def render(d: Dados, rel_grafo: str = "graphify-out/") -> str:
         skills_secao=corpo_skills,
         ficha_projeto=corpo_projeto,
         prioridades=corpo_prioridades,
-        total_prioridades=len(pendencias),
-        total_documentos=len(d.documentos_produto.get("documents", [])),
         historico=card_hist,
         resumo_status=resumo_status,
-        resumo_detalhe=resumo_detalhe,
+        resumo_detalhe=f"<p>{resumo_detalhe}</p>" if resumo_detalhe else "",
         resumo_tipo=resumo_tipo,
-        resumo_rotulo=resumo_rotulo,
+        resumo_controles=resumo_controles,
         idioma_controle=controle_idioma(),
     )
     return pagina.replace("</body>", script_idioma() + "\n" + script_interface() + "\n</body>")
@@ -3185,19 +3390,30 @@ h2{{font-size:11.5px;font-weight:660;letter-spacing:.1em;text-transform:uppercas
 .doc-list{{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:12px}}
 .doc-card{{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0;
   padding:15px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}}
-.doc-card-head{{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;width:100%}}
+.doc-card-head{{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:4px 8px;width:100%}}
 .doc-card-head h3{{margin:0;font-size:15px;font-weight:630}}
-.doc-card-head p{{margin:3px 0 0;color:var(--muted);font-size:12.5px}}
+.doc-card-head p{{grid-column:1/-1;margin:0;color:var(--muted);font-size:12.5px}}
+.doc-found{{color:var(--marca)}}
 .doc-path{{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--muted);max-width:100%}}
-.doc-path code{{overflow-wrap:anywhere}}
+.doc-path code{{color:var(--text);font-size:12px;overflow-wrap:anywhere}}
 .doc-gaps{{margin:0;padding-left:18px;color:var(--text-2);font-size:12px}}
 .doc-gaps li+li{{margin-top:3px}}
-.doc-next{{margin:0;color:var(--text-2);font-size:12px}}
+.doc-diagnostic{{font-size:12px;color:var(--text-2);max-width:100%;overflow-wrap:anywhere}}
+.doc-diagnostic summary{{color:var(--marca);cursor:pointer;margin-bottom:4px}}
+.doc-diagnostic p,.doc-approval{{margin:0;color:var(--text-2);overflow-wrap:anywhere}}
+.doc-approval{{font-size:12px}}
+.doc-review-steps{{margin:0 0 16px;padding-left:20px;color:var(--text-2);font-size:13px}}
+.doc-review-steps li+li{{margin-top:5px}}
+.doc-actions,.doc-copy{{display:flex;flex-wrap:wrap;align-items:center;gap:8px}}
+.doc-actions{{margin-top:auto}}
+.doc-copy{{margin-bottom:14px;color:var(--text-2);font-size:12px}}
 .doc-example-trigger{{margin-top:auto;border:1px solid var(--line-forte);border-radius:7px;
   background:var(--surface);color:var(--text);padding:7px 11px;font:inherit;font-size:12px;
   font-weight:600;cursor:pointer}}
 .doc-example-trigger:hover{{border-color:var(--series-1);color:var(--series-1)}}
 .doc-example-trigger:focus-visible{{outline:2px solid var(--series-1);outline-offset:2px}}
+.doc-prompt-trigger{{background:var(--marca);color:var(--marca-t);border-color:var(--marca)}}
+.doc-prompt-trigger:hover{{background:var(--surface);color:var(--marca)}}
 .doc-pop{{width:min(920px,calc(100vw - 28px));max-width:unset;max-height:88vh;
   border:1px solid var(--line);border-radius:var(--radius);padding:0;overflow:hidden;
   background:var(--surface);color:var(--text);box-shadow:var(--shadow)}}
@@ -3208,6 +3424,7 @@ h2{{font-size:11.5px;font-weight:660;letter-spacing:.1em;text-transform:uppercas
 .doc-pop-body{{max-height:calc(88vh - 72px);overflow:auto;padding:16px 20px}}
 .doc-example{{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text-2);
   font:12.5px/1.65 ui-monospace,SFMono-Regular,Menlo,monospace}}
+.doc-prompt-text{{padding:14px;border:1px solid var(--line);border-radius:7px;background:var(--bg)}}
 /* FinOps */
 .fin{{display:grid;grid-template-columns:88px 1fr auto;align-items:center;gap:12px;
   margin:8px 0}}
@@ -3349,19 +3566,18 @@ body{{background:var(--ground);min-height:100dvh;
   font-family:ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif}}
 .wrap{{max-width:1480px;padding:26px 34px 64px}}
 header{{margin-bottom:20px;padding-bottom:19px;border-bottom:1px solid var(--line);align-items:center}}
-.brand-lockup{{display:flex;align-items:center;gap:12px}}.brand-mark{{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--marca);color:var(--marca-t);font-size:10px;font-weight:760;letter-spacing:.08em}}.brand-lockup h1{{font-size:20px;font-weight:720;letter-spacing:-.035em;line-height:1.05}}.brand-lockup h1 span{{font-weight:500}}.brand-lockup p{{margin:4px 0 0;font-size:12px;color:var(--muted)}}
-.header-meta{{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}}.live-dot{{width:7px;height:7px;border-radius:50%;background:var(--st-good);box-shadow:0 0 0 3px color-mix(in srgb, var(--st-good) 18%, transparent)}}
-.header-tools{{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}}.view-tabs,.theme-picker,.language-picker{{display:flex;align-items:center;gap:4px;padding:3px;border:1px solid var(--line);border-radius:9px;background:var(--surface);box-shadow:0 1px 0 rgba(255,255,255,.16) inset}}.view-tabs legend,.view-tabs input,.theme-picker legend,.theme-picker input,.language-picker legend,.language-picker input{{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}.view-tab,.theme-option{{position:relative;display:grid;place-items:center;border-radius:6px;cursor:pointer;transition:background .18s,transform .18s}}.view-tab{{min-height:27px;padding:0 9px;font-size:11px;font-weight:650;color:var(--text-2)}}.theme-option{{width:29px;height:27px}}.view-tab:hover,.theme-option:hover{{background:var(--acao-hover)}}.view-tab:active,.theme-option:active{{transform:scale(.96)}}.view-tabs input:focus-visible + .view-tab,.theme-picker input:focus-visible + .theme-option,.language-picker input:focus-visible + .view-tab{{outline:2px solid var(--series-1);outline-offset:2px}}.view-tabs input:checked + .view-tab,.theme-picker input:checked + .theme-option,.language-picker input:checked + .view-tab{{background:var(--muted-fill);color:var(--text)}}.theme-swatch{{display:block;width:15px;height:15px;border-radius:50%;border:1px solid rgba(255,255,255,.46);box-shadow:0 0 0 1px rgba(18,35,45,.18)}}.theme-swatch.light{{background:linear-gradient(135deg,#f7fafb 0 50%,#146c84 50%)}}.theme-swatch.dark{{background:linear-gradient(135deg,#171a1f 0 50%,#5fb3c9 50%)}}.theme-swatch.giyu{{background:conic-gradient(#6f3549 0 25%,#d08350 0 50%,#356b5a 0 75%,#dbe8eb 0)}}.theme-swatch.tanjiro{{background:conic-gradient(#43c9e8 0 25%,#43bf91 0 50%,#08192b 0 75%,#d87e8f 0)}}
-.about-view,.gov-view{{display:none}}body:has(#view-about:checked) .dashboard-view,body:has(#view-gov:checked) .dashboard-view{{display:none}}body:has(#view-about:checked) .about-view{{display:block}}body:has(#view-gov:checked) .gov-view{{display:block}}.about-hero{{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(320px,.92fr);gap:14px;align-items:stretch;margin-top:4px}}.about-copy,.architecture-figure,.about-block{{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}}.about-copy{{padding:30px}}.about-kicker{{margin:0 0 9px;color:var(--marca);font-size:10px;font-weight:720;letter-spacing:.13em;text-transform:uppercase}}.about-copy h2{{display:block;margin:0 0 12px;font-size:27px;line-height:1.1;letter-spacing:-.035em;text-transform:none;color:var(--text)}}.about-copy h2::after{{display:none}}.about-copy p{{max-width:62ch;margin:0;color:var(--text-2);font-size:14px;line-height:1.72}}.about-copy p+p{{margin-top:12px}}.architecture-figure{{margin:0;padding:14px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}}.architecture-trigger{{all:unset;position:relative;display:block;cursor:zoom-in;border-radius:8px;overflow:hidden}}.architecture-trigger:focus-visible{{outline:2px solid var(--series-1);outline-offset:3px}}.architecture-trigger svg{{display:block;width:100%;height:auto;border-radius:8px;transition:transform .35s cubic-bezier(.16,1,.3,1)}}.architecture-trigger:hover svg{{transform:scale(1.018)}}.architecture-trigger svg line,.architecture-trigger svg path[stroke],.diagram-modal-body svg line,.diagram-modal-body svg path[stroke]{{stroke-dasharray:10 14;stroke-dashoffset:0;animation:diagram-flow 1.6s linear infinite}}.architecture-trigger svg line:nth-of-type(2n),.architecture-trigger svg path[stroke]:nth-of-type(2n),.diagram-modal-body svg line:nth-of-type(2n),.diagram-modal-body svg path[stroke]:nth-of-type(2n){{animation-delay:.24s}}.architecture-hint{{position:absolute;right:10px;bottom:10px;padding:4px 7px;border:1px solid rgba(255,255,255,.45);border-radius:5px;background:rgba(18,36,48,.78);color:#fff;font-size:10px;font-weight:680;opacity:0;transform:translateY(4px);transition:opacity .18s,transform .18s}}.architecture-trigger:hover .architecture-hint,.architecture-trigger:focus-visible .architecture-hint{{opacity:1;transform:translateY(0)}}.architecture-figure figcaption{{padding:10px 4px 0;color:var(--muted);font-size:11px;line-height:1.45}}.diagram-modal{{width:min(1240px,94vw);max-height:92dvh;margin:auto;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);box-shadow:var(--shadow)}}.diagram-modal:popover-open{{display:flex;flex-direction:column;animation:diagram-pop .28s cubic-bezier(.16,1,.3,1)}}.diagram-modal::backdrop{{background:rgba(9,18,25,.62);backdrop-filter:blur(3px)}}.diagram-modal-head{{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}}.diagram-modal-head strong{{font-size:14px}}.diagram-close{{all:unset;cursor:pointer;padding:5px 8px;border:1px solid var(--line);border-radius:6px;color:var(--text-2);font-size:12px;font-weight:650}}.diagram-close:hover{{background:var(--acao-hover);color:var(--text)}}.diagram-close:focus-visible{{outline:2px solid var(--series-1);outline-offset:2px}}.diagram-modal-body{{padding:14px;overflow:auto}}.diagram-modal-body svg{{display:block;width:100%;height:auto;min-width:760px;border-radius:8px}}@keyframes diagram-flow{{to{{stroke-dashoffset:-96}}}}@keyframes diagram-pop{{from{{opacity:0;transform:scale(.96) translateY(8px)}}to{{opacity:1;transform:scale(1) translateY(0)}}}}.about-grid{{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}}.about-block{{padding:22px}}.about-block h3{{margin:0 0 8px;font-size:14px;letter-spacing:-.01em}}.about-block p{{margin:0;color:var(--text-2);font-size:13px;line-height:1.65}}.about-principles{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;margin:14px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}}.about-principles li{{padding:13px 0;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--text-2);line-height:1.5}}.about-principles strong{{display:block;margin-bottom:2px;color:var(--text);font-size:12.5px}}.about-cycle{{margin-top:14px;padding:24px 26px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}}.about-cycle h3{{margin:0 0 13px;font-size:14px}}.cycle-steps{{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none;counter-reset:cycle}}.cycle-steps li{{position:relative;padding:12px 10px 12px 32px;border-top:2px solid var(--series-1);color:var(--text-2);font-size:12px;line-height:1.45;counter-increment:cycle}}.cycle-steps li::before{{content:counter(cycle,decimal-leading-zero);position:absolute;left:0;top:10px;color:var(--marca);font-size:10px;font-weight:740;letter-spacing:.06em}}
+.brand-lockup{{display:flex;align-items:center;gap:12px}}.brand-mark{{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--marca);color:var(--marca-t);font-size:10px;font-weight:760;letter-spacing:.08em}}.brand-lockup h1{{font-size:20px;font-weight:720;letter-spacing:-.035em;line-height:1.05}}
+.header-tools{{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}}.theme-picker,.language-picker{{display:flex;align-items:center;gap:4px;padding:3px;border:1px solid var(--line);border-radius:9px;background:var(--surface);box-shadow:0 1px 0 rgba(255,255,255,.16) inset}}.theme-picker legend,.theme-picker input,.language-picker legend,.language-picker input{{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}}.view-tab,.theme-option{{position:relative;display:grid;place-items:center;border-radius:6px;cursor:pointer;transition:background .18s,transform .18s}}.view-tab{{min-height:27px;padding:0 9px;font-size:11px;font-weight:650;color:var(--text-2)}}.theme-option{{width:29px;height:27px}}.view-tab:hover,.theme-option:hover{{background:var(--acao-hover)}}.view-tab:active,.theme-option:active{{transform:scale(.96)}}.theme-picker input:focus-visible + .theme-option,.language-picker input:focus-visible + .view-tab{{outline:2px solid var(--series-1);outline-offset:2px}}.theme-picker input:checked + .theme-option,.language-picker input:checked + .view-tab{{background:var(--muted-fill);color:var(--text)}}.theme-swatch{{display:block;width:15px;height:15px;border-radius:50%;border:1px solid rgba(255,255,255,.46);box-shadow:0 0 0 1px rgba(18,35,45,.18)}}.theme-swatch.light{{background:linear-gradient(135deg,#f7fafb 0 50%,#146c84 50%)}}.theme-swatch.dark{{background:linear-gradient(135deg,#171a1f 0 50%,#5fb3c9 50%)}}.theme-swatch.giyu{{background:conic-gradient(#6f3549 0 25%,#d08350 0 50%,#356b5a 0 75%,#dbe8eb 0)}}.theme-swatch.tanjiro{{background:conic-gradient(#43c9e8 0 25%,#43bf91 0 50%,#08192b 0 75%,#d87e8f 0)}}
+.about-hero{{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(320px,.92fr);gap:14px;align-items:stretch;margin-top:4px}}.about-copy,.architecture-figure,.about-block{{background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}}.about-copy{{padding:30px}}.about-kicker{{margin:0 0 9px;color:var(--marca);font-size:10px;font-weight:720;letter-spacing:.13em;text-transform:uppercase}}.about-copy h2{{display:block;margin:0 0 12px;font-size:27px;line-height:1.1;letter-spacing:-.035em;text-transform:none;color:var(--text)}}.about-copy h2::after{{display:none}}.about-copy p{{max-width:62ch;margin:0;color:var(--text-2);font-size:14px;line-height:1.72}}.about-copy p+p{{margin-top:12px}}.architecture-figure{{margin:0;padding:14px;display:flex;flex-direction:column;justify-content:center;overflow:hidden}}.architecture-trigger{{all:unset;position:relative;display:block;cursor:zoom-in;border-radius:8px;overflow:hidden}}.architecture-trigger:focus-visible{{outline:2px solid var(--series-1);outline-offset:3px}}.architecture-trigger svg{{display:block;width:100%;height:auto;border-radius:8px;transition:transform .35s cubic-bezier(.16,1,.3,1)}}.architecture-trigger:hover svg{{transform:scale(1.018)}}.architecture-trigger svg line,.architecture-trigger svg path[stroke],.diagram-modal-body svg line,.diagram-modal-body svg path[stroke]{{stroke-dasharray:10 14;stroke-dashoffset:0;animation:diagram-flow 1.6s linear infinite}}.architecture-trigger svg line:nth-of-type(2n),.architecture-trigger svg path[stroke]:nth-of-type(2n),.diagram-modal-body svg line:nth-of-type(2n),.diagram-modal-body svg path[stroke]:nth-of-type(2n){{animation-delay:.24s}}.architecture-hint{{position:absolute;right:10px;bottom:10px;padding:4px 7px;border:1px solid rgba(255,255,255,.45);border-radius:5px;background:rgba(18,36,48,.78);color:#fff;font-size:10px;font-weight:680;opacity:0;transform:translateY(4px);transition:opacity .18s,transform .18s}}.architecture-trigger:hover .architecture-hint,.architecture-trigger:focus-visible .architecture-hint{{opacity:1;transform:translateY(0)}}.architecture-figure figcaption{{padding:10px 4px 0;color:var(--muted);font-size:11px;line-height:1.45}}.diagram-modal{{width:min(1240px,94vw);max-height:92dvh;margin:auto;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);box-shadow:var(--shadow)}}.diagram-modal:popover-open{{display:flex;flex-direction:column;animation:diagram-pop .28s cubic-bezier(.16,1,.3,1)}}.diagram-modal::backdrop{{background:rgba(9,18,25,.62);backdrop-filter:blur(3px)}}.diagram-modal-head{{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}}.diagram-modal-head strong{{font-size:14px}}.diagram-close{{all:unset;cursor:pointer;padding:5px 8px;border:1px solid var(--line);border-radius:6px;color:var(--text-2);font-size:12px;font-weight:650}}.diagram-close:hover{{background:var(--acao-hover);color:var(--text)}}.diagram-close:focus-visible{{outline:2px solid var(--series-1);outline-offset:2px}}.diagram-modal-body{{padding:14px;overflow:auto}}.diagram-modal-body svg{{display:block;width:100%;height:auto;min-width:760px;border-radius:8px}}@keyframes diagram-flow{{to{{stroke-dashoffset:-96}}}}@keyframes diagram-pop{{from{{opacity:0;transform:scale(.96) translateY(8px)}}to{{opacity:1;transform:scale(1) translateY(0)}}}}.about-grid{{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}}.about-block{{padding:22px}}.about-block h3{{margin:0 0 8px;font-size:14px;letter-spacing:-.01em}}.about-block p{{margin:0;color:var(--text-2);font-size:13px;line-height:1.65}}.about-principles{{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px;margin:14px 0 0;padding:0;list-style:none;border-top:1px solid var(--line)}}.about-principles li{{padding:13px 0;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--text-2);line-height:1.5}}.about-principles strong{{display:block;margin-bottom:2px;color:var(--text);font-size:12.5px}}.about-cycle{{margin-top:14px;padding:24px 26px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}}.about-cycle h3{{margin:0 0 13px;font-size:14px}}.cycle-steps{{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none;counter-reset:cycle}}.cycle-steps li{{position:relative;padding:12px 10px 12px 32px;border-top:2px solid var(--series-1);color:var(--text-2);font-size:12px;line-height:1.45;counter-increment:cycle}}.cycle-steps li::before{{content:counter(cycle,decimal-leading-zero);position:absolute;left:0;top:10px;color:var(--marca);font-size:10px;font-weight:740;letter-spacing:.06em}}
 .command-bar{{display:flex;justify-content:space-between;gap:24px;align-items:center;padding:17px 20px 17px 22px;margin-bottom:14px;border:1px solid var(--alerta-borda);border-left:3px solid var(--st-critical);border-radius:10px;background:var(--alerta-fundo);box-shadow:var(--shadow)}}.command-bar.healthy{{border-color:var(--ok-borda);border-left-color:var(--st-good);background:var(--ok-fundo)}}
-.command-copy{{display:grid;gap:2px}}.eyebrow,.tile-k{{font-size:10px;letter-spacing:.1em;font-weight:700;text-transform:uppercase}}.eyebrow{{color:var(--st-critical)}}.command-bar.healthy .eyebrow{{color:var(--st-good)}}.command-copy strong{{font-size:14px;letter-spacing:-.01em}}.command-copy>span:last-child{{font-size:12px;color:var(--text-2)}}.command-actions{{display:flex;gap:14px;align-items:center;white-space:nowrap}}.risk-badge{{display:inline-flex;align-items:center;gap:6px;color:var(--alerta-texto);font-size:12px;font-weight:650}}.risk-badge i{{width:7px;height:7px;border-radius:50%;background:var(--st-critical)}}.risk-badge.healthy{{color:var(--st-good)}}.risk-badge.healthy i{{background:var(--st-good)}}.action-link{{border:1px solid var(--line-forte);border-radius:7px;padding:7px 10px;color:var(--marca);text-decoration:none;font-size:12px;font-weight:650;transition:background .18s,transform .18s}}.action-link:hover{{background:var(--acao-hover);transform:translateY(-1px)}}
+.command-copy{{display:grid;gap:2px}}.eyebrow,.tile-k{{font-size:10px;letter-spacing:.1em;font-weight:700;text-transform:uppercase}}.eyebrow{{color:var(--st-critical)}}.command-bar.healthy .eyebrow{{color:var(--st-good)}}.command-copy strong{{font-size:14px;letter-spacing:-.01em}}.command-copy>span:last-child{{font-size:12px;color:var(--text-2)}}.command-actions{{display:flex;gap:14px;align-items:center;white-space:nowrap}}.risk-badge{{display:inline-flex;align-items:center;gap:6px;color:var(--alerta-texto);font-size:12px;font-weight:650}}.risk-badge i{{width:7px;height:7px;border-radius:50%;background:var(--st-critical)}}.risk-badge.healthy{{color:var(--st-good)}}.risk-badge.healthy i{{background:var(--st-good)}}
 .tiles{{grid-template-columns:1.35fr 1fr 1fr 1fr;gap:12px;margin-bottom:16px}}.tile{{min-height:110px;padding:16px 18px;border-radius:10px;box-shadow:none;justify-content:center}}.tile::before{{height:3px}}.tile-v{{font-size:31px;color:var(--text)}}.tile-s{{font-size:12px}}.tile.bad{{background:var(--tile-ruim);border-color:var(--tile-ruim-b)}}
-.grid{{grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;align-items:stretch}}.card{{padding:18px 20px;border-radius:11px;box-shadow:var(--shadow)}}.card.wide{{grid-column:span 12}}.card:nth-of-type(2){{grid-column:span 5}}.card:nth-of-type(3){{grid-column:span 4}}.card:nth-of-type(4){{grid-column:span 3}}.card:nth-of-type(5){{grid-column:span 5}}.card:nth-of-type(6){{grid-column:span 3}}.card:nth-of-type(7){{grid-column:span 4}}.card:nth-of-type(8),.card:nth-of-type(9){{grid-column:span 6}}
+.grid{{grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;align-items:stretch}}.card{{padding:18px 20px;border-radius:11px;box-shadow:var(--shadow)}}.card.wide{{grid-column:span 12}}
 h2{{font-size:10px;margin-bottom:7px;letter-spacing:.12em}}.sub{{font-size:12px;margin-bottom:12px}}.hero-n{{font-size:46px}}.hero-u{{font-size:18px}}.hero-l{{font-size:11px}}.kv{{margin-top:12px;gap:9px 16px}}.kv dt{{font-size:10px}}.kv dd{{font-size:13px}}.sep{{margin:15px 0}}.nota{{font-size:11px;margin-top:12px}}.guards{{gap:7px}}.guard{{padding:9px 12px 9px 14px;border-radius:8px}}.guard-n{{font-size:13px}}.guard-d,.guard-c,.achados{{font-size:11px}}.fin{{grid-template-columns:74px 1fr auto;margin:9px 0}}.fin-l,.fin-v{{font-size:11px}}.stats{{gap:10px;margin-bottom:14px}}.s-v{{font-size:25px}}.s-k{{font-size:9.5px}}.btns{{grid-template-columns:1fr;gap:6px;margin-bottom:14px}}.btn{{padding:8px 10px}}.btn-t{{font-size:12px}}.btn-d{{font-size:10.5px}}.hbar{{grid-template-columns:minmax(72px,118px) 1fr 36px;gap:8px;margin:6px 0}}.hbar-label,.hbar-val{{font-size:11px}}.svg-area{{height:128px;margin-top:8px}}.eixo{{font-size:10px}}.ritmo{{max-width:400px;margin-top:7px}}.cel{{min-height:7px}}.ses{{padding:6px 0}}.tbl{{font-size:12px}}
-@media (max-width:960px){{.wrap{{padding:22px 20px 48px}}.grid{{grid-template-columns:repeat(2,minmax(0,1fr))}}.card.wide,.card:nth-of-type(n){{grid-column:span 1}}.card.wide{{grid-column:1/-1}}.tiles{{grid-template-columns:repeat(2,1fr)}}.card:nth-of-type(2),.card:nth-of-type(5),.card:nth-of-type(9){{grid-column:1/-1}}}}
+@media (max-width:960px){{.wrap{{padding:22px 20px 48px}}.grid{{grid-template-columns:repeat(2,minmax(0,1fr))}}.card.wide{{grid-column:1/-1}}.tiles{{grid-template-columns:repeat(2,1fr)}}}}
 @media (max-width:960px){{.about-hero{{grid-template-columns:1fr}}.architecture-figure{{max-width:780px}}.cycle-steps{{grid-template-columns:repeat(3,1fr)}}}}
 @media (prefers-reduced-motion:reduce){{.architecture-trigger svg,.architecture-trigger svg line,.architecture-trigger svg path[stroke],.diagram-modal:popover-open{{animation:none;transition:none}}}}
-@media (max-width:640px){{body:has(#theme-giyu:checked){{--character-position:right -7rem top 6rem;--character-size:330px auto;--character-opacity:.48}}body:has(#theme-tanjiro:checked){{--character-position:center top 10rem;--character-size:470px auto;--character-opacity:.38}}.wrap{{padding:16px 14px 38px}}header{{align-items:flex-start}}.header-meta{{font-size:10.5px}}.header-tools{{width:100%;justify-content:space-between}}.view-tab{{padding:0 7px;font-size:10.5px}}.command-bar{{align-items:flex-start;flex-direction:column;gap:10px;padding:14px}}.command-actions{{width:100%;justify-content:space-between}}.tiles,.grid,.about-grid,.about-principles{{grid-template-columns:1fr}}.card.wide,.card:nth-of-type(n){{grid-column:1}}.tile{{min-height:96px}}.brand-lockup p{{font-size:10.5px}}.about-copy,.about-block,.about-cycle{{padding:19px}}.about-copy h2{{font-size:23px}}.cycle-steps{{grid-template-columns:1fr 1fr}}}}
+@media (max-width:640px){{body:has(#theme-giyu:checked){{--character-position:right -7rem top 6rem;--character-size:330px auto;--character-opacity:.48}}body:has(#theme-tanjiro:checked){{--character-position:center top 10rem;--character-size:470px auto;--character-opacity:.38}}.wrap{{padding:16px 14px 38px}}header{{align-items:flex-start}}.header-tools{{width:100%;justify-content:space-between}}.view-tab{{padding:0 7px;font-size:10.5px}}.command-bar{{align-items:flex-start;flex-direction:column;gap:10px;padding:14px}}.command-actions{{width:100%;justify-content:space-between}}.tiles,.grid,.about-grid,.about-principles{{grid-template-columns:1fr}}.tile{{min-height:96px}}.about-copy,.about-block,.about-cycle{{padding:19px}}.about-copy h2{{font-size:23px}}.cycle-steps{{grid-template-columns:1fr 1fr}}}}
 /* Leitura e navegacao: dimensoes seguem o conteudo, sem depender da ordem dos cards. */
 html{{scroll-behavior:smooth;scroll-padding-top:96px}}
 .wrap{{max-width:1320px;padding:32px 28px 64px}}
@@ -3371,42 +3587,34 @@ h2{{font-size:16px;font-weight:650;letter-spacing:-.02em;text-transform:none;mar
 .card{{min-width:0;padding:24px;border-radius:12px}}
 .grid>.card{{grid-column:span 6;align-self:start}}
 .grid>.wide{{grid-column:1/-1}}
-.grid>.layout-sprint{{grid-column:span 7}}
-.grid>.layout-guards{{grid-column:span 5}}
+.operation-columns{{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;
+  align-items:start;margin-block:14px;
+}}
+.operation-stack{{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}}
+@media(max-width:780px){{.operation-columns{{grid-template-columns:minmax(0,1fr)}}}}
 .tiles{{grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}}
 .tile{{min-width:0;padding:20px;min-height:126px}}
 .tile-k{{text-transform:none;letter-spacing:0;font-size:12px;color:var(--text-2)}}
 .tile-s{{font-size:12px;line-height:1.5;overflow-wrap:anywhere}}
 .tile-v,.hero-n{{font-variant-numeric:tabular-nums}}
-.sub,.nota,.snapshot-note{{color:var(--text-2);line-height:1.6}}
-.header-meta .live-dot{{background:var(--muted);box-shadow:none}}
+.sub,.nota{{color:var(--text-2);line-height:1.6}}
 .sub{{font-size:13px;margin-bottom:16px}}
-.snapshot-note{{font-size:12px;margin:12px 2px 20px;max-width:75ch}}
-.section-nav{{position:sticky;top:12px;z-index:3;display:flex;flex-wrap:wrap;gap:4px;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:var(--shadow)}}
+.section-nav{{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 18px;padding:6px;border:1px solid var(--line);border-radius:10px;background:var(--surface);box-shadow:var(--shadow)}}
 .section-nav a{{display:inline-flex;gap:7px;align-items:center;justify-content:center;min-height:40px;padding:8px 12px;border-radius:6px;font-size:12px;font-weight:600;color:var(--text-2);text-decoration:none;transition:background .18s,color .18s}}
 .section-nav a:hover,.section-nav a[aria-current]{{background:var(--acao-hover);color:var(--marca)}}
-.section-nav a span,.section-count{{font-size:11px;font-weight:600;font-variant-numeric:tabular-nums;background:var(--muted-fill);color:var(--text-2);border-radius:4px;padding:1px 6px}}
-.section-count{{margin-left:10px}}
-.priority-list{{display:grid;grid-template-columns:1fr 1fr;gap:0 24px;list-style:none;margin:0;padding:0}}
+.priority-list{{list-style:none;margin:0;padding:0}}
 .priority-list li{{border-top:1px solid var(--line)}}
-.priority-list a{{display:grid;grid-template-columns:24px minmax(0,1fr) 16px;gap:12px;padding:16px 2px;color:var(--text);text-decoration:none;border-radius:4px;transition:background .18s}}
+.priority-list a{{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:13px 4px;color:var(--text);text-decoration:none;border-radius:4px;transition:background .18s}}
 .priority-list a:hover{{background:var(--acao-hover)}}
 .priority-list strong{{display:block;font-size:13px;font-weight:650;overflow-wrap:anywhere}}
-.priority-index{{font:11px/1.8 ui-monospace,monospace;color:var(--marca)}}
 .priority-detail{{display:block;font-size:12px;line-height:1.55;color:var(--text-2);margin-top:3px;overflow-wrap:anywhere}}
-.priority-arrow{{color:var(--marca);font-size:16px}}
 .command-copy strong{{font-size:20px;line-height:1.35}}
 .command-copy>span:last-child{{max-width:64ch;margin-top:4px;font-size:13px}}
-.command-bar.neutral{{border-color:var(--line);border-left-color:var(--marca);background:var(--surface)}}
-.command-bar.neutral .eyebrow,.risk-badge.neutral{{color:var(--text-2)}}
-.risk-badge.neutral i{{background:var(--muted)}}
 .sprint-title{{font-size:19px;font-weight:600;line-height:1.4;letter-spacing:-.02em;margin:0 0 22px}}
 .next-step{{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}}
 .next-step>span{{font-size:12px;color:var(--text-2)}}
 .next-step p{{margin:4px 0 0;font-size:14px;overflow-wrap:anywhere}}
-.section-details summary{{cursor:pointer;min-height:44px;padding:10px 0;color:var(--marca);font-size:13px;font-weight:600}}
-.section-details[open] summary{{margin-bottom:12px}}
-.doc-card-head{{flex-wrap:wrap}}
 .kv dd,.guard-c,.achados,.vazio,.mono{{overflow-wrap:anywhere}}
 .grow{{min-width:min(230px,100%)}}
 .tbl-scroll{{max-width:100%}}
@@ -3552,92 +3760,156 @@ body:has(#sf-revisao:checked) .skill-group:not(.sg-revisao){{display:none}}
 .adr-card strong{{font-size:12.5px;color:var(--text);line-height:1.4}}
 .adr-meta{{font-size:11px;color:var(--muted)}}
 .section-nav{{backdrop-filter:blur(10px);background:color-mix(in srgb,var(--surface) 90%,transparent)}}
-.view-tab,.theme-option,.action-link,.doc-example-trigger,.pop-x,.diagram-close{{min-height:40px}}
+.view-tab,.theme-option,.doc-example-trigger,.pop-x,.diagram-close{{min-height:40px}}
 .theme-option{{width:40px}}
 .pop-x{{display:inline-flex;align-items:center;justify-content:center;min-width:40px}}
 .skip-link{{position:absolute;left:16px;top:12px;z-index:5;transform:translateY(-180%);background:var(--surface);color:var(--marca);padding:12px 16px;border:1px solid var(--marca);border-radius:6px}}
 .skip-link:focus{{transform:none}}
 a:focus-visible,button:focus-visible,summary:focus-visible,[tabindex]:focus-visible{{outline:2px solid var(--marca);outline-offset:4px}}
-@media(max-width:960px){{.wrap{{padding:24px 20px 48px}}.grid{{grid-template-columns:repeat(2,minmax(0,1fr))}}.grid>.card{{grid-column:span 1}}.grid>.wide,.grid>.layout-sprint,.grid>.layout-guards{{grid-column:1/-1}}.tiles{{grid-template-columns:repeat(2,minmax(0,1fr))}}.skills-flow-map,.project-dual-grid,.skill-pop-dual{{grid-template-columns:1fr}}}}
-@media(max-width:640px){{html{{scroll-padding-top:24px}}.wrap{{padding:18px 12px 40px}}header{{gap:16px}}.header-tools{{gap:10px;justify-content:flex-start;flex-wrap:wrap}}.header-meta{{width:100%}}.section-nav{{position:static;flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:thin}}.section-nav a{{flex:none;min-height:44px}}.grid{{grid-template-columns:minmax(0,1fr);gap:16px}}.grid>.card,.grid>.wide{{grid-column:1/-1}}.card{{padding:20px 16px}}.priority-list{{grid-template-columns:1fr}}.tiles{{gap:10px}}.tile{{padding:16px 12px;min-height:120px}}.tile-v{{font-size:28px}}.tile-s{{font-size:11px}}.command-copy strong{{font-size:18px}}.command-actions{{flex-wrap:wrap;gap:10px;white-space:normal}}.fin{{grid-template-columns:70px minmax(0,1fr)}}.fin-v{{grid-column:1/-1;text-align:right}}.kv{{grid-template-columns:repeat(2,minmax(0,1fr))}}.view-tab,.theme-option,.action-link,.doc-example-trigger,.diagram-close{{min-height:44px}}.row{{gap:20px}}.ses{{grid-template-columns:minmax(0,1fr) auto}}.ses-v{{grid-column:2}}.ses-n{{overflow-wrap:anywhere}}.skill-io-grid{{grid-template-columns:1fr}}}}
+@media(max-width:960px){{.wrap{{padding:24px 20px 48px}}.grid{{grid-template-columns:repeat(2,minmax(0,1fr))}}.grid>.card{{grid-column:span 1}}.grid>.wide{{grid-column:1/-1}}.tiles{{grid-template-columns:repeat(2,minmax(0,1fr))}}.skills-flow-map,.project-dual-grid,.skill-pop-dual{{grid-template-columns:1fr}}}}
+@media(max-width:640px){{html{{scroll-padding-top:24px}}.wrap{{padding:18px 12px 40px}}header{{gap:16px}}.header-tools{{gap:10px;justify-content:flex-start;flex-wrap:wrap}}.section-nav{{position:static;flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:thin}}.section-nav a{{flex:none;min-height:44px}}.grid{{grid-template-columns:minmax(0,1fr);gap:16px}}.grid>.card,.grid>.wide{{grid-column:1/-1}}.card{{padding:20px 16px}}.tiles{{gap:10px}}.tile{{padding:16px 12px;min-height:120px}}.tile-v{{font-size:28px}}.tile-s{{font-size:11px}}.command-copy strong{{font-size:18px}}.command-actions{{flex-wrap:wrap;gap:10px;white-space:normal}}.fin{{grid-template-columns:70px minmax(0,1fr)}}.fin-v{{grid-column:1/-1;text-align:right}}.kv{{grid-template-columns:repeat(2,minmax(0,1fr))}}.view-tab,.theme-option,.doc-example-trigger,.diagram-close{{min-height:44px}}.row{{gap:20px}}.ses{{grid-template-columns:minmax(0,1fr) auto}}.ses-v{{grid-column:2}}.ses-n{{overflow-wrap:anywhere}}.skill-io-grid{{grid-template-columns:1fr}}}}
 @media(max-width:360px){{.tiles{{grid-template-columns:1fr}}.kv{{grid-template-columns:1fr}}}}
 @media(max-width:640px){{.theme-option{{width:44px}}.help::after{{inset:-10px}}}}
 @media(prefers-reduced-motion:reduce){{html{{scroll-behavior:auto}}*,*::before,*::after{{animation:none!important;transition:none!important}}}}
+
+.alternate-view{{display:none}}
+body:has(.alternate-view:target,.alternate-view :target) .dashboard-view{{display:none}}
+.alternate-view:target,.alternate-view:has(:target){{display:block}}
+html{{scroll-padding-top:70px}}
+header{{margin-bottom:0;padding-bottom:14px;border-bottom:0}}
+.view-nav{{
+  position:sticky;top:0;z-index:4;display:flex;gap:20px;
+  margin-bottom:24px;padding:0 12px;background:var(--surface);border-bottom:1px solid var(--line);
+}}
+.view-nav a{{
+  display:flex;align-items:center;min-height:48px;padding:0 4px;
+  color:var(--text-2);font-size:14px;font-weight:600;text-decoration:none;border-bottom:2px solid transparent;
+}}
+.view-nav a:hover,.view-nav a[aria-current]{{color:var(--marca);border-bottom-color:var(--marca)}}
+.view-heading,.overview-summary h2,.overview-layout h2{{
+  display:block;margin:0;color:var(--text);letter-spacing:-.025em;line-height:1.2;text-transform:none;
+}}
+.view-heading{{font-size:26px;margin:0 0 16px}}
+.overview-summary{{padding:24px 0 24px 22px;border-left:4px solid var(--marca);margin-bottom:24px}}
+.overview-summary.attention{{border-left-color:var(--st-warning)}}
+.overview-summary.healthy{{border-left-color:var(--st-good)}}
+.overview-summary h2{{font-size:clamp(25px,4vw,40px);text-wrap:balance}}
+.overview-summary p{{max-width:62ch;margin:9px 0 0;color:var(--text-2)}}
+.snapshot-time{{display:block;margin-top:4px;color:var(--muted);font-size:12px}}
+.overview-layout{{
+  display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px;align-items:start;
+}}
+.overview-panel{{min-width:0;padding:22px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius)}}
+.overview-layout h2{{font-size:19px;margin:0 0 13px}}
+.priority-action,.overview-link{{color:var(--marca);font-size:13px;font-weight:650;text-decoration:underline;text-underline-offset:3px}}
+.priority-more summary,.indicator-details summary{{padding:12px 0;cursor:pointer;color:var(--marca);font-size:13px;font-weight:650}}
+.priority-more summary{{border-top:1px solid var(--line)}}
+.sprint-resumo-titulo{{font-size:16px;font-weight:650;line-height:1.4;margin:0 0 10px;overflow-wrap:anywhere}}
+.sprint-resumo-progresso{{display:flex;flex-wrap:wrap;gap:3px 12px;justify-content:space-between;color:var(--text-2);font-size:13px;margin:0}}
+.sprint-resumo-progresso span{{color:var(--muted)}}
+.overview-link{{display:inline-block;margin-top:12px}}
+.overview-layout .next-step{{margin:16px 0 0;padding-top:12px}}
+.overview-layout .next-step p{{overflow-wrap:anywhere}}
+.checks-summary{{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;margin-top:18px;color:var(--text-2);font-size:13px}}
+.checks-summary .overview-link{{margin:0}}
+.indicator-details{{margin-top:18px}}
+.guard:target{{outline:2px solid var(--marca);outline-offset:2px}}
+.tbl tr:target td{{background:var(--acao-hover);box-shadow:inset 0 -2px var(--marca)}}
+@media(max-width:700px){{
+  .overview-layout{{grid-template-columns:minmax(0,1fr);gap:14px}}
+  .overview-summary{{padding:14px 0 14px 13px;margin-bottom:16px}}
+  .overview-panel{{padding:17px}}
+}}
+@media(max-width:420px){{
+  .view-nav{{justify-content:space-between;gap:4px;margin-bottom:16px;padding:0 4px}}
+  .view-nav a{{min-height:44px;font-size:13px}}
+  .priority-list a{{grid-template-columns:minmax(0,1fr);gap:4px}}
+}}
 </style>
 </head>
 <body>
 <a class="skip-link" href="#painel">Ir para o painel</a>
 <div class="wrap">
 <header>
-  <div class="brand-lockup"><span class="brand-mark" aria-hidden="true">NF</span><div><h1>{projeto} <span>· Neural-Flow</span></h1><p>Visão de execução, risco e governança do projeto</p></div></div>
-  <div class="header-tools"><fieldset class="view-tabs"><legend>Seção do dashboard</legend><input type="radio" name="view" id="view-dashboard" checked><label class="view-tab" for="view-dashboard">Operação</label><input type="radio" name="view" id="view-gov"><label class="view-tab" for="view-gov">Governança</label><input type="radio" name="view" id="view-about"><label class="view-tab" for="view-about">O Neural-Flow</label></fieldset>{idioma_controle}<fieldset class="theme-picker"><legend>Escolha a paleta do dashboard</legend><input type="radio" name="theme" id="theme-light" checked><label class="theme-option" for="theme-light" aria-label="Tema claro"><span class="theme-swatch light" aria-hidden="true"></span></label><input type="radio" name="theme" id="theme-dark"><label class="theme-option" for="theme-dark" aria-label="Tema escuro"><span class="theme-swatch dark" aria-hidden="true"></span></label><input type="radio" name="theme" id="theme-giyu"><label class="theme-option" for="theme-giyu" aria-label="Tema Giyu: vinho, verde e azul-neblina"><span class="theme-swatch giyu" aria-hidden="true"></span></label><input type="radio" name="theme" id="theme-tanjiro"><label class="theme-option" for="theme-tanjiro" aria-label="Tema Tanjiro: água, verde e azul-noturno"><span class="theme-swatch tanjiro" aria-hidden="true"></span></label></fieldset><div class="header-meta"><span class="live-dot" aria-hidden="true"></span><span>Atualizado em {gerado_legivel}</span></div></div>
+  <div class="brand-lockup"><span class="brand-mark" aria-hidden="true">NF</span><div><h1>{projeto}</h1><time class="snapshot-time" datetime="{gerado}">Retrato gerado em {gerado_legivel}</time></div></div>
+  <div class="header-tools">{idioma_controle}<fieldset class="theme-picker"><legend>Escolha a paleta do dashboard</legend><input type="radio" name="theme" id="theme-light" checked><label class="theme-option" for="theme-light" aria-label="Tema claro"><span class="theme-swatch light" aria-hidden="true"></span></label><input type="radio" name="theme" id="theme-dark"><label class="theme-option" for="theme-dark" aria-label="Tema escuro"><span class="theme-swatch dark" aria-hidden="true"></span></label><input type="radio" name="theme" id="theme-giyu"><label class="theme-option" for="theme-giyu" aria-label="Tema Giyu: vinho, verde e azul-neblina"><span class="theme-swatch giyu" aria-hidden="true"></span></label><input type="radio" name="theme" id="theme-tanjiro"><label class="theme-option" for="theme-tanjiro" aria-label="Tema Tanjiro: água, verde e azul-noturno"><span class="theme-swatch tanjiro" aria-hidden="true"></span></label></fieldset></div>
 </header>
 
-<main class="dashboard-view" id="painel" tabindex="-1">
-<section class="command-bar {resumo_tipo}" id="resumo" aria-label="Resumo executivo">
-  <div class="command-copy"><span class="eyebrow">Resumo executivo</span><strong>{resumo_status}</strong><span>{resumo_detalhe}</span></div>
-  <div class="command-actions"><span class="risk-badge {resumo_tipo}"><i aria-hidden="true"></i> {resumo_rotulo}</span><a href="#prioridades" class="action-link">Ver pendencias <span aria-hidden="true">→</span></a></div>
+<nav class="view-nav" aria-label="Area do painel">
+  <a href="#painel" aria-current="page">Visao geral</a><a href="#operacao">Operacao</a><a href="#governanca">Projeto</a><a href="#sobre">Sobre</a>
+</nav>
+<main>
+<section class="dashboard-view" id="painel" tabindex="-1" aria-label="Visao geral">
+<section class="overview-summary {resumo_tipo}" id="resumo">
+  <h2>{resumo_status}</h2>{resumo_detalhe}
 </section>
 
-<div class="tiles">{tiles}</div>
-
-<nav class="section-nav" aria-label="Navegacao do painel">
-  <a href="#resumo">Resumo</a><a href="#prioridades">Pendencias <span>{total_prioridades}</span></a><a href="#sprint">Sprint</a><a href="#guards">Controles</a><a href="#finops">Tokens</a><a href="#smoke">smoke-gate</a><a href="#grafo">Conhecimento</a><a href="#loop">Loop</a><a href="#historico">Historico</a>
-</nav>
-<p class="snapshot-note">Retrato local gerado em {gerado_legivel}. Os dados mudam quando o painel e gerado novamente.</p>
-
-<div class="grid">
-  <section class="card wide priority-card" id="prioridades"><h2>O que precisa de atencao <span class="section-count">{total_prioridades}</span></h2>
-    <p class="sub">Sinais dos artefatos para orientar a proxima revisao</p>{prioridades}</section>
-  <section class="card layout-sprint" id="sprint"><h2>Sprint ativa{ajuda_sprint}</h2>{sprint}</section>
-  <section class="card layout-guards" id="guards"><h2>Guards{ajuda_guards}</h2>
-    <p class="sub">{fonte_guards}</p>{guards}</section>
-  <section class="card" id="finops"><h2>FinOps de tokens{ajuda_finops}</h2>
-    <p class="sub">Orcamento declarado x consumo observado</p>{finops}</section>
-  <section class="card" id="tokens"><h2>Consumo real de tokens{ajuda_tokens}</h2>
-    <p class="sub">Medido nos transcripts locais, nao declarado</p>{tokens}</section>
-  <section class="card" id="ritmo"><h2>Ritmo e ferramentas{ajuda_ritmo}</h2>
-    <p class="sub">Como o trabalho se distribuiu</p>{ritmo}</section>
-  <section class="card" id="smoke"><h2>smoke-gate{ajuda_smoke}</h2>
-    <p class="sub">Gate de evidencia sobre codigo e schema</p>{smoke}</section>
-  <section class="card" id="grafo"><h2>Indice de conhecimento{ajuda_grafo}</h2>
-    <p class="sub">Grafo construido sobre a documentacao</p>{grafo}</section>
-  <section class="card" id="loop"><h2>Loop autonomo{ajuda_loop}</h2>
-    <p class="sub">Estado em disco, nao na conversa</p>{loop}</section>
-{historico}
+<div class="overview-layout">
+  <section class="overview-panel" id="prioridades"><h2>O que precisa de atencao</h2>{prioridades}</section>
+  <section class="overview-panel" aria-labelledby="sprint-resumo-heading">
+    <h2 id="sprint-resumo-heading">Sprint ativa</h2>{sprint_resumo}
+    <div class="checks-summary"><strong>{resumo_controles}</strong><a class="overview-link" href="#guards">Ver verificacoes</a></div>
+  </section>
 </div>
-</main>
-
-<main class="gov-view" id="governanca" tabindex="-1">
-<section class="command-bar healthy" id="resumo-gov" aria-label="Governança e Referência">
-  <div class="command-copy"><span class="eyebrow" style="color:var(--st-good)">Governança & Referência</span><strong>Supervisão, Diretrizes e Capacidades Instaladas</strong><span>Estrutura de métodos táticos, matriz de autonomia e integridade dos artefatos</span></div>
-  <div class="command-actions"><a href="#skills" class="action-link">Ver skills <span aria-hidden="true">→</span></a></div>
 </section>
 
-<nav class="section-nav" aria-label="Navegacao de governanca">
-  <a href="#skills">Skills <span>27</span></a><a href="#ficha-projeto">Projeto</a><a href="#atualizacoes">Atualizacoes</a><a href="#documentos-produto">Documentos <span>{total_documentos}</span></a><a href="#protocolos">Protocolos</a>
+<section class="alternate-view" id="operacao" tabindex="-1" aria-labelledby="operacao-heading">
+<h2 class="view-heading" id="operacao-heading">Operacao</h2>
+<nav class="section-nav" aria-label="Navegacao da operacao">
+  <a href="#sprint">Sprint</a><a href="#guards">Controles</a><a href="#smoke">smoke-gate</a><a href="#grafo">Conhecimento</a><a href="#loop">Loop</a><a href="#finops">Orcamento</a><a href="#tokens">Tokens</a><a href="#ritmo">Ritmo</a><a href="#historico">Historico</a>
 </nav>
-<p class="snapshot-note">Informações estruturais e capacidades do projeto. Permanecem estáveis entre sprints.</p>
+
+<section class="card" id="sprint"><h2>Sprint ativa{ajuda_sprint}</h2>{sprint}</section>
+<div class="operation-columns">
+  <div class="operation-stack">
+    <section class="card" id="guards"><h2>Guards{ajuda_guards}</h2>
+      <p class="sub">{fonte_guards}</p>{guards}</section>
+    <section class="card" id="smoke"><h2>smoke-gate{ajuda_smoke}</h2>
+      <p class="sub">Gate de evidencia sobre codigo e schema</p>{smoke}</section>
+    <section class="card" id="grafo"><h2>Indice de conhecimento{ajuda_grafo}</h2>
+      <p class="sub">Grafo construido sobre a documentacao</p>{grafo}</section>
+    <section class="card" id="loop"><h2>Loop autonomo{ajuda_loop}</h2>
+      <p class="sub">Estado em disco, nao na conversa</p>{loop}</section>
+  </div>
+  <div class="operation-stack">
+    <section class="card" id="finops"><h2>FinOps de tokens{ajuda_finops}</h2>
+      <p class="sub">Orcamento declarado x consumo observado</p>{finops}</section>
+    <section class="card" id="tokens"><h2>Consumo real de tokens{ajuda_tokens}</h2>
+      <p class="sub">Medido nos transcripts locais, nao declarado</p>{tokens}</section>
+    <section class="card" id="ritmo"><h2>Ritmo e ferramentas{ajuda_ritmo}</h2>
+      <p class="sub">Como o trabalho se distribuiu</p>{ritmo}</section>
+  </div>
+</div>
+{historico}
+<details class="indicator-details"><summary>Indicadores do projeto</summary><div class="tiles">{tiles}</div></details>
+</section>
+
+<section class="alternate-view" id="governanca" tabindex="-1" aria-labelledby="resumo-gov">
+<h2 class="view-heading" id="resumo-gov">Projeto</h2>
+<nav class="section-nav" aria-label="Navegacao de governanca">
+  <a href="#documentos-produto">Documentos</a><a href="#ficha-projeto">Governanca</a><a href="#protocolos">Protocolos</a><a href="#skills">Skills</a><a href="#atualizacoes">Atualizacoes</a>
+</nav>
 
 <div class="grid">
-  <section class="card wide" id="skills"><h2>Arsenal de Skills Operacionais (27){ajuda_skills}</h2>
-    <p class="sub">Metodos taticos de engenharia (mattpocock/skills) integrados e prontos para invocacao autonoma em 4 fases</p>{skills_secao}</section>
-  <section class="card wide" id="ficha-projeto"><h2>Raio-X e Governanca do Projeto{ajuda_projeto}</h2>
-    <p class="sub">Arquitetura de supervisao, matriz de autonomia e integridade dos artefatos</p>{ficha_projeto}</section>
-  <section class="card wide" id="atualizacoes"><h2>Atualizacoes e Versao{ajuda_atualizacoes}</h2>
-    <p class="sub">Integridade das capacidades instaladas e instrucoes de atualizacao</p>{atualizacoes}</section>
   <section class="card wide" id="documentos-produto"><h2>Documentos do projeto</h2>
     <p class="sub">Diagnostico, lacunas e modelos de referencia para a versao do produto</p>
-    <details class="section-details"><summary>Ver documentos e modelos <span class="section-count">{total_documentos}</span></summary>{documentos_produto}</details></section>
+    {documentos_produto}</section>
+  <section class="card wide" id="ficha-projeto"><h2>Raio-X e Governanca do Projeto{ajuda_projeto}</h2>
+    <p class="sub">Arquitetura de supervisao, matriz de autonomia e integridade dos artefatos</p>{ficha_projeto}</section>
   <section class="card wide" id="protocolos"><h2>Protocolos{ajuda_protocolos}</h2>
     <p class="sub">O que trava e o que se audita</p>{protocolos}</section>
+  <section class="card wide" id="skills"><h2>Arsenal de Skills Operacionais (27){ajuda_skills}</h2>
+    <p class="sub">Metodos taticos de engenharia (mattpocock/skills) integrados e prontos para invocacao autonoma em 4 fases</p>{skills_secao}</section>
+  <section class="card wide" id="atualizacoes"><h2>Atualizacoes e Versao{ajuda_atualizacoes}</h2>
+    <p class="sub">Integridade das capacidades instaladas e instrucoes de atualizacao</p>{atualizacoes}</section>
 </div>
-</main>
+</section>
 
-<main class="about-view" aria-label="Sobre o Neural-Flow Framework">
+<section class="alternate-view" id="sobre" tabindex="-1" aria-label="Sobre o Neural-Flow Framework">
   <section class="about-hero"><div class="about-copy"><p class="about-kicker">Método de engenharia assistida por IA</p><h2>Transformar intenção em mudança verificável.</h2><p>Neural-Flow é um framework de governança para trabalho técnico executado por pessoas e agentes. Ele organiza a execução em artefatos legíveis, regras verificáveis e evidências reproduzíveis, para que velocidade não dependa de confiança cega.</p><p>O objetivo é simples: cada mudança deve ter escopo, contexto, decisão e prova. Assim, o projeto permanece compreensível quando a conversa acaba, o agente muda ou a equipe cresce.</p></div><figure class="architecture-figure"><button type="button" class="architecture-trigger" popovertarget="diagrama-arquitetura" aria-label="Ampliar diagrama de arquitetura"><span class="architecture-hint" aria-hidden="true">Clique para ampliar</span>{arquitetura}</button><figcaption>Arquitetura do fluxo: os artefatos registram a intenção, os guards bloqueiam desvios e o CI confirma a autoridade do processo.</figcaption></figure></section>
   <section class="about-grid"><article class="about-block"><h3>O que o framework resolve</h3><p>Projetos guiados por IA frequentemente perdem contexto, misturam hipótese com fato e deixam decisões importantes só no chat. Neural-Flow torna o estado do trabalho explícito em disco, reduzindo retrabalho e tornando a retomada confiável.</p><ul class="about-principles"><li><strong>Estado persistente</strong>Plano, diário, divergências e sprint registram o que foi feito e o que falta.</li><li><strong>Decisão rastreável</strong>ADRs preservam o porquê de mudanças arquiteturais sem reescrever o histórico.</li></ul></article><article class="about-block"><h3>Como ele preserva autonomia</h3><p>Autonomia não significa ausência de limites. O framework define até onde um agente pode avançar e quais decisões exigem revisão humana, especialmente em escopos sensíveis ou irreversíveis.</p><ul class="about-principles"><li><strong>Guards executáveis</strong>Regras críticas deixam de ser recomendação e passam a bloquear o commit quando violadas.</li><li><strong>Evidência antes de conclusão</strong>Um item só está pronto quando a verificação foi executada e registrada.</li></ul></article></section>
   <section class="about-cycle"><h3>O ciclo operacional</h3><ol class="cycle-steps"><li>Defina a sprint, o escopo, a autonomia e o orçamento.</li><li>Consulte o índice e registre fontes que sustentam a decisão.</li><li>Implemente uma mudança pequena e deixe o estado no plano.</li><li>Execute os guards; se reprovar, corrija o artefato ou a mudança.</li><li>Registre evidência, faça o commit e deixe o CI validar novamente.</li></ol></section>
+</section>
 </main>
 
 <div popover id="diagrama-arquitetura" class="diagram-modal" role="dialog" aria-label="Diagrama de arquitetura ampliado"><div class="diagram-modal-head"><strong>Como uma mudança vira commit</strong><button type="button" class="diagram-close" popovertarget="diagrama-arquitetura" popovertargetaction="hide">Fechar</button></div><div class="diagram-modal-body">{arquitetura_ampliada}</div></div>

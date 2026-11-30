@@ -30,7 +30,7 @@ tarde, de qual geracao veio o `AGENTS.md` que esta la.
 - Relatorio v1 do gate em JSON e resumo no CI. O dashboard aceita o relatorio
   da mesma execucao, inclusive quando um guard falha.
 
-- `scripts/nf_azure_smoke.py` — verifica em um comando se a via keyless funciona no
+- [scripts/nf_azure_smoke.py](https://github.com/reimon/Neural-Flow-Framework/blob/d508d0b66ddb24529878f59e8e8098ea906ba8a5/scripts/nf_azure_smoke.py) — verifica em um comando se a via keyless funciona no
   ambiente: token do Entra ID, leitura do indice e um embedding de ~1 token. Nao escreve
   nada, nao imprime segredo, e traduz `403`/`401` em qual role falta em vez de devolver
   stack trace. Existe para o criterio de aceite do ADR-003 nao exigir rodar a ingestao
@@ -44,7 +44,7 @@ tarde, de qual geracao veio o `AGENTS.md` que esta la.
   um dia, a saida marca `exato: false` e explica que o numero e teto: o recorte melhora a
   atribuicao, nao elimina a sobreposicao, e teto apresentado como medida e pior que teto
   declarado.
-- **Autenticacao Azure keyless** (`scripts/nf_azure_auth.py`) — `DefaultAzureCredential`
+- **Autenticacao Azure keyless** ([scripts/nf_azure_auth.py](https://github.com/reimon/Neural-Flow-Framework/blob/d508d0b66ddb24529878f59e8e8098ea906ba8a5/scripts/nf_azure_auth.py)) — `DefaultAzureCredential`
   por padrao em `ingest.py`, `search.py` e no servidor MCP, com `NF_AZURE_AUTH=key` como
   opt-in explicito e ruidoso para a admin key. Sem fallback automatico. Role assignments
   correspondentes no Terraform (`var.rbac_principal_ids`). Paga a divida do ADR-003 no
@@ -122,7 +122,7 @@ tarde, de qual geracao veio o `AGENTS.md` que esta la.
   `copiar_template`, como os demais. Achado ao instalar o framework nele mesmo; coberto
   por `test_nenhum_artefato_nasce_invisivel_para_o_gate`.
 
-- `scripts/setup-hooks.sh`: interpretador `python` fixo, mascaramento de falha e
+- [scripts/setup-hooks.sh](https://github.com/reimon/Neural-Flow-Framework/blob/d508d0b66ddb24529878f59e8e8098ea906ba8a5/scripts/setup-hooks.sh): interpretador `python` fixo, mascaramento de falha e
   instalacao em `.git/hooks` com `core.hooksPath` ativo (hook morto).
 - Guard `calibration` nao ignorava blocos de codigo — o arquivo que documenta o formato
   era lido como se cada exemplo fosse divergencia pendente.
@@ -203,7 +203,7 @@ Python 3.10+ stdlib puro, orquestrados por `scripts/nf_gate.py` (ver ADR-002).
   no repositorio de origem — bloqueava o primeiro commit de quem seguisse o guia
 - Typo `Manifest-Dev-IA.md` (8 ocorrencias) e referencia a prompt inexistente em
   `docs/SPRINTS-MVP.md`
-- `scripts/setup-hooks.sh` gerava um post-commit com tres defeitos: chamava `python`
+- [scripts/setup-hooks.sh](https://github.com/reimon/Neural-Flow-Framework/blob/d508d0b66ddb24529878f59e8e8098ea906ba8a5/scripts/setup-hooks.sh) gerava um post-commit com tres defeitos: chamava `python`
   (ausente no macOS moderno e em distros sem python-is-python3); mascarava qualquer
   falha com `|| echo "(non-blocking)"`, de modo que o indice nunca era atualizado e
   ninguem percebia; e instalava em `.git/hooks` mesmo com `core.hooksPath` configurado —

@@ -3,15 +3,15 @@
 ## Snapshot Operacional
 
 - App/Escopo: `empacotamento, instalacao e guard das 27 skills de mattpocock/skills em conjunto com as diretrizes do Neural-Flow`
-- Status: `em andamento`
+- Status: `concluida`
 - Tipo de trabalho: `implementacao`
 - Data de inicio: `2026-10-19`
 - Data planejada de conclusao: `2026-10-19`
-- Data real de conclusao: `a definir`
-- Ultima atualizacao: `2026-10-19`
+- Data real de conclusao: `2026-11-30`
+- Ultima atualizacao: `2026-11-30`
 - Nivel de autonomia: `A1`
 - Blocker principal: `nenhum`
-- Proxima acao: `validar suite completa de testes e nf_gate.py antes da revisao do usuario`
+- Proxima acao: `manter as skills sincronizadas pelas portas de entrada e pelo guard agentes`
 
 ## FinOps de Tokens
 
@@ -66,6 +66,10 @@ skills em conjunto com as ja existentes (Karpathy, calibracao, `smoke-gate` e gu
 - [x] 1.6 Adicionar testes em `tests/test_guards.py` e executar `python3 -m unittest discover -s tests` e `python3 scripts/nf_gate.py`.
 
 ## Evidencias
+
+- 2026-11-30: checklist 6/6 e consumo declarado conferidos. `python3
+  scripts/nf_gate.py agentes adr --quiet` e `python3 scripts/nf_indice_regras.py
+  --check` passaram. Confianca: ALTA - execucao e artefatos verificados.
 
 - `python3 -m unittest discover -s tests`: 106 testes executados com sucesso (`OK`).
 - `python3 scripts/nf_gate.py`: todos os 8 guards conformes (`PASS`).
