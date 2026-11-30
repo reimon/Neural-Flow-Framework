@@ -1,0 +1,28 @@
+name: Vagas da oficina
+on:
+  pull_request:
+    paths:
+      - 'minha-oficina/**'
+
+permissions:
+  contents: read
+
+jobs:
+  oficina:
+    name: Testes do programa
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Testar inscricoes
+        id: testes
+        working-directory: minha-oficina
+        run: python3 -m unittest -v test_oficina
+      - name: Resumir resultado
+        if: always()
+        run: |
+          echo '### Testes do programa - Vagas da oficina' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Resultado de unittest: `${{ steps.testes.outcome }}`. Veja os nomes dos casos no passo Testar inscricoes.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Os guards de governanca aparecem separadamente em Neural-Flow Gates.' >> "$GITHUB_STEP_SUMMARY"

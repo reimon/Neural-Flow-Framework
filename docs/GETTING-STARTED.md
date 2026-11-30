@@ -1,102 +1,41 @@
-# Comece em 5 minutos
+# Instalar o Neural-Flow no meu projeto
 
-Este guia adota o Neural-Flow num projeto existente e faz um gate **bloquear de verdade**
-na sua maquina. Nenhuma nuvem, nenhum `pip install`, nenhuma conta.
+Para praticar Python e abrir seu primeiro PR, comece pelo [laboratório Vagas da oficina](../laboratorios/vagas-da-oficina/README.md).
 
-Pre-requisitos: `git` e `python3` (3.10+). Nada mais.
+## 1. Instale o kit
 
----
-
-## 1. Copiar os guards (30 s)
-
-Do repositorio do Neural-Flow para o seu projeto:
+Tenha Git, Bash e Python 3.10+ disponíveis. Baixe ou clone o Neural-Flow e abra
+um terminal na pasta do **projeto que receberá o kit**. Substitua o caminho
+abaixo pelo caminho do arquivo no seu computador. Esta instalação funciona
+offline com uma cópia local do framework.
 
 ```bash
-cd /caminho/do/seu/projeto
-NF=/caminho/do/neural-flow-framework
-
-mkdir -p scripts .githooks .github/workflows
-cp $NF/scripts/nf_gate.py $NF/scripts/nf_guards.py $NF/scripts/validate_*.py scripts/
-cp $NF/templates/githooks/pre-commit .githooks/
-cp $NF/.github/workflows/neural-flow-gates.yml .github/workflows/
-chmod +x .githooks/pre-commit
-git config core.hooksPath .githooks
-```
-
-Confira o que voce acabou de instalar:
-
-```bash
+bash "/caminho/do/Neural-Flow-Framework/install.sh" --smoke-gate no
 python3 scripts/nf_gate.py --list
-```
-
-## 2. Rodar antes de mudar qualquer coisa (10 s)
-
-```bash
 python3 scripts/nf_gate.py
 ```
 
-Voce vai ver `nada a validar — OK` em quase tudo. **Isso e o comportamento correto**: o
-guard trava quem usa o protocolo errado, nao quem ainda nao o usa. Adocao e incremental —
-cada protocolo comeca a valer quando o primeiro artefato dele aparece.
+O instalador copia os validadores, prepara a governança e valida o resultado.
+No terminal, `conforme` indica que o guard conferiu seus artefatos.
+`sem artefato` indica que o projeto ainda não tem o que aquele guard verifica.
+Uma violação aparece como `falhou`, com o código da regra e sua localização.
 
-## 3. Criar a primeira sprint (2 min)
+## 2. Veja uma regra funcionar
 
-```bash
-mkdir -p docs/sprints
-cp $NF/templates/sprint-template.md docs/sprints/sprint-01.md
-```
-
-Abra e preencha o Snapshot Operacional. O minimo para passar:
-
-```markdown
-- App/Escopo: `api de faturamento`
-- Status: `em andamento`
-- Data de inicio: `2026-08-08`
-- Data planejada de conclusao: `2026-08-22`
-- Ultima atualizacao: `2026-08-08`
-- Nivel de autonomia: `A1`
-- Blocker principal: `nenhum`
-- Proxima acao: `modelar tabela de faturas`
-```
-
-Preencha tambem **Escopo incluido**, **Fora do escopo**, **Token budget** e pelo menos um
-item numerado no **Checklist de Acoes**.
-
-Rode de novo:
+Em um **projeto de prática recém-instalado**, abra a sprint criada pelo
+instalador: o arquivo `sprint-01.md` na pasta `docs/sprints/` do projeto alvo. Anote os valores atuais. Em
+**Escopo incluido**, acrescente um item fictício “rotacao de segredo” e mude
+**Nivel de autonomia** de `A1` para `A3`. Salve e rode:
 
 ```bash
-python3 scripts/nf_gate.py sprint budget
+python3 scripts/nf_gate.py sprint
 ```
 
-## 4. Ver o gate bloquear (1 min)
+Procure `[S4]`: a regra exige supervisão para esse escopo. Volte a autonomia
+para `A1` e repita o comando. Confira o resultado `sprint: conforme` e retire
+o item fictício. Esse exercício só altera a descrição da sprint.
 
-Agora provoque uma violacao real. Troque a autonomia para `A3` e coloque algo sensivel no
-escopo:
-
-```bash
-sed -i.bak 's/`A1`/`A3`/; s/api de faturamento/rotacao de segredo no key vault/' \
-  docs/sprints/sprint-01.md && rm docs/sprints/sprint-01.md.bak
-
-git add docs/sprints/sprint-01.md
-git commit -m "sprint 1"
-```
-
-O commit **e recusado**:
-
-```
-[S4] docs/sprints/sprint-01.md:2 — escopo sensivel (key vault, segredo) operando em A3 —
-     manifesto exige A0/A1, salvo excecao formal registrada
-
-Commit bloqueado pelos gates do Neural-Flow.
-```
-
-Isso e a regra de seguranca do manifesto virando codigo: mudanca em auth, segredo, infra,
-billing ou dado pessoal nao roda em autonomia alta. Volte para `A1` e o commit passa.
-
-> **Nunca use `--no-verify`.** Se o gate reclamou, ou o artefato esta errado, ou o
-> `git add` levou o que nao devia.
-
-## 5. Escolher o proximo protocolo (1 min)
+## 3. Escolher o proximo protocolo (1 min)
 
 Ligue um de cada vez, na ordem em que doer menos:
 
@@ -113,24 +52,7 @@ Rode so o que interessa:
 
 ```bash
 python3 scripts/nf_gate.py adr spec
-NF_GUARDS="sprint adr" git commit -m "..."   # subconjunto no hook
 ```
-
-## 6. Ensinar o agente (2 min)
-
-Os guards travam o artefato; o `AGENTS.md` muda o comportamento:
-
-```bash
-cp $NF/templates/AGENTS-template.md AGENTS.md
-cp $NF/templates/AI_SAFETY-template.md .github/AI_SAFETY.md
-cp $NF/templates/MEMORY-template.md MEMORY.md
-```
-
-Preencha os blocos `<...>`. Esses tres arquivos sao lidos por qualquer ferramenta de IA
-(Claude Code, Copilot, Cursor) e definem: o que nao reimplementar, o que exige confirmacao
-humana, e o que ja foi decidido.
-
----
 
 ## Ajuste fino
 
@@ -166,7 +88,3 @@ rodar. Por isso o CI existe: guard que depende de configuracao de maquina nao e 
 
 **Guard reclama de um arquivo que e exemplo.** Arquivos com `TEMPLATE NEURAL-FLOW` no
 cabecalho sao ignorados. Se for outro caso, ajuste o glob em `.neural-flow.json`.
-
-**Falso positivo de referencia pendurada.** O guard `context` so cobra caminho cujo
-diretorio-pai existe. Se ainda assim errar, o caminho provavelmente esta fora de bloco de
-codigo — mova para dentro de crases triplas.
