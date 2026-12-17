@@ -400,7 +400,7 @@ def _mtime(caminho: Path) -> str:
 
 
 def coletar_atualizacoes(raiz: Path) -> dict:
-    from nf_agentes import DIRETORIOS_SKILLS, MARCA, PORTAS, SKILLS_OBRIGATORIAS, VERSAO
+    from nf_agentes import MARCA, PORTAS, SKILLS_OBRIGATORIAS, VERSAO
 
     tem_gate = (raiz / "scripts" / "nf_gate.py").is_file()
     tem_agents = (raiz / "AGENTS.md").is_file()
@@ -1695,7 +1695,6 @@ TRADUCOES_UI = {
     "Inicio": "Start",
     "Prazo": "Deadline",
     "Bloqueados": "Blocked",
-    "Arquivo": "File",
     "Guards": "Guards",
     "Executados agora, sobre a arvore de trabalho": "Run now against the working tree",
     "Sprint validada antes de executar": "Sprint validated before execution",
@@ -1732,7 +1731,6 @@ TRADUCOES_UI = {
     "Wiki": "Wiki",
     "Relatorio": "Report",
     "Maiores comunidades, por numero de nos": "Largest communities by node count",
-    "Atualizado em ": "Updated ",
     "arestas AMBIGUOUS": "AMBIGUOUS edges",
     "— sao os pontos onde a especificacao deixou uma relacao sem fechar. Consulte o indice antes de ler arquivo: custa ~48x menos tokens.": "— these are the points where the specification left a relationship unresolved. Consult the index before reading files: it costs about 48x fewer tokens.",
     "Loop autonomo": "Autonomous loop",

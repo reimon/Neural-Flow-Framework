@@ -7,7 +7,7 @@ Consulte este indice **antes** de ler os arquivos. Cada linha traz a fonte
 (`arquivo:linha`) — leia so o que a resposta exigir.
 
 - regras indexadas: **65**
-- impressao digital das fontes: `1269564375a1d81f`
+- impressao digital das fontes: `ee88d0494ff7085a`
 
 ## Guards executaveis
 
@@ -111,12 +111,12 @@ Rode todos com `python3 scripts/nf_gate.py`. Nunca use `--no-verify`.
 | `MEM-001` | Modelo obrigatorio de execucao: todo desenvolvimento organizado por sprints numeradas. | `MEMORY.md:12` | — |
 | `MEM-002` | Padrao de commit: toda mensagem comeca com Sprint N - <descricao>. | `MEMORY.md:15` | — |
 | `MEM-003` | Instalador: install.sh (wrapper bash) → scripts/nfinstall.py. Detecta greenfield/brownfield, e idempotente e nunca sobrescreve sem --force. | `MEMORY.md:24` | — |
-| `MEM-004` | Toda diretriz forte tem guard (principio n. 0). Guard novo entra pelo dicionario GUARDS de nfgate.py e chega com protocolo em docs/protocols/, testes nas duas direcoes e entrada no diagrama — no mesmo commit. | `MEMORY.md:43` | — |
-| `MEM-005` | NFGUARDASSINATURA em todo script instalavel. Sem a assinatura o nfgate se recusa a executar o arquivo: projeto brownfield pode ter homonimo com outra interface. Referencia: nfgate.ehnosso(). | `MEMORY.md:46` | — |
-| `MEM-006` | Nunca sobrescrever trabalho do adotante. Colisao de script vira instalacao lado a lado (nf<nome>); porta de entrada que ja existia recebe as diretrizes anexadas. Sempre com aviso no relatorio. | `MEMORY.md:70` | — |
-| `MEM-007` | Template vai para o projeto via copiartemplate, nunca readtext direto: o cabecalho > TEMPLATE Neural-Flow desliga ehtemplate() e faz o artefato nascer invisivel para o gate. | `MEMORY.md:73` | — |
-| `MEM-008` | O ADR-015 retirou a integracao do framework. O historico Git preserva o codigo. O ciclo de vida dos recursos e do state exige autorizacao humana. | `MEMORY.md:83` | — |
-| `MEM-009` | Sempre datar (data absoluta, nunca relativa). | `MEMORY.md:147` | — |
+| `MEM-004` | Toda diretriz forte tem guard (principio n. 0). Guard novo entra pelo dicionario GUARDS de nfgate.py e chega com protocolo em docs/protocols/, testes nas duas direcoes e entrada no diagrama — no mesmo commit. | `MEMORY.md:44` | — |
+| `MEM-005` | NFGUARDASSINATURA em todo script instalavel. Sem a assinatura o nfgate se recusa a executar o arquivo: projeto brownfield pode ter homonimo com outra interface. Referencia: nfgate.ehnosso(). | `MEMORY.md:47` | — |
+| `MEM-006` | Nunca sobrescrever trabalho do adotante. Colisao de script vira instalacao lado a lado (nf<nome>); porta de entrada que ja existia recebe as diretrizes anexadas. Sempre com aviso no relatorio. | `MEMORY.md:71` | — |
+| `MEM-007` | Template vai para o projeto via copiartemplate, nunca readtext direto: o cabecalho > TEMPLATE Neural-Flow desliga ehtemplate() e faz o artefato nascer invisivel para o gate. | `MEMORY.md:74` | — |
+| `MEM-008` | O ADR-015 retirou a integracao do framework. O historico Git preserva o codigo. O ciclo de vida dos recursos e do state exige autorizacao humana. | `MEMORY.md:84` | — |
+| `MEM-009` | Sempre datar (data absoluta, nunca relativa). | `MEMORY.md:148` | — |
 
 ## Vigencia das decisoes
 

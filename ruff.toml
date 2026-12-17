@@ -1,0 +1,7 @@
+# Lint do CI (Sprint 14). Conjunto restrito de proposito: erros de sintaxe (E9)
+# e achados do pyflakes (F) apontam bug real. Regras de estilo ficam fora —
+# E402 e intencional nos scripts que ajustam sys.path antes de importar.
+target-version = "py310"
+
+[lint]
+select = ["E9", "F"]

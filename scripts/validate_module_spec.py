@@ -289,7 +289,6 @@ def checar_estrutura(raiz: Path, modulos: dict, estrutura: dict,
     minimo = int(estrutura.get("arquivos", 0) or 0)
     exige_readme = bool(estrutura.get("readme", False))
     for diretorio, caminhos in sorted(modulos.items()):
-        nomes = {c.name for c in caminhos}
         readme = next((c for c in caminhos if c.stem.lower() == "readme"), None)
         conteudo = [c for c in caminhos if c.stem.lower() != "readme"]
         if minimo and len(conteudo) < minimo:

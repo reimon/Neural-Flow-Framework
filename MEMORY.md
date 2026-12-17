@@ -1,6 +1,6 @@
 # Project Memory: Neural-Flow-Framework
 
-**Ultima validacao deste arquivo:** 11-08-2026
+**Ultima validacao deste arquivo:** 17-12-2026
 
 > Decisoes, padroes e estado consolidado deste repositorio. Consulte **antes** de sugerir
 > solucao; atualize sempre que um padrao novo for definido ou um problema complexo for
@@ -28,7 +28,8 @@
   o agente le antes de tudo.
 - **Memoria do projeto:** indice local, ADRs e historico Git. A integracao Azure
   foi retirada pelo ADR-015. O protocolo Neural-Memory continua opcional.
-- **CI:** `.github/workflows/neural-flow-gates.yml` — testes em 3.10 e 3.12, prova de
+- **CI:** `.github/workflows/neural-flow-gates.yml` — lint (`ruff`, regras em `ruff.toml`),
+  compilacao, testes em 3.10 e 3.12, prova de
   reprovacao (fixture violadora sai 1), prova de aprovacao (fixture conforme sai 0) e
   dogfood (o gate sobre este repositorio).
 - **Hook local:** `core.hooksPath=.githooks`; o pre-commit roda o gate sobre o **stage**.
@@ -105,7 +106,7 @@
 | Modulo | Onde vive | Estado |
 | --- | --- | --- |
 | Protocolos | `docs/protocols/` (10 nucleares + `agent-entrypoints`) | versionados |
-| Guards | `scripts/nf_gate.py` + 8 validadores | 8 guards, suite de testes verde |
+| Guards | `scripts/nf_gate.py` + 7 validadores | 7 guards, suite de testes verde |
 | Kit de adocao | `templates/` + `templates/skills/` | AGENTS, CLAUDE, AI_SAFETY, MEMORY, ADR, sprint, spec, loop, hook, 27 skills (`mattpocock/skills`) |
 | Instalador | `install.sh`, `scripts/nf_install.py` | greenfield + brownfield, auto-validado |
 | Portas de agente | `scripts/nf_agentes.py` | 8 portas geradas + `AGENTS.md` + `CLAUDE.md` + `.agents/skills/` + `.claude/skills/` |
@@ -153,7 +154,8 @@ Regras deste log:
 
 - 2026-11-30: o ADR-015 retirou a referencia Azure e encerrou o escopo de
   migracao das Sprints 3 e 4.
-- [ ] Aceitar ou rejeitar o ADR-005 (grafo do graphify) - decisao humana - sprint alvo: 3
+- [ ] Aceitar ou rejeitar o ADR-005 (grafo do graphify) - decisao humana - sprint alvo: a definir
+  (a Sprint 3 foi cancelada pelo ADR-015)
 - [ ] Avaliar traducao do framework para ingles - sprint alvo: a definir
 
 ## 6. Documentos de referencia
@@ -161,7 +163,21 @@ Regras deste log:
 - `.neural-flow/indice-regras.md` — indice das regras, com fonte e guard de cada uma
 - `AGENTS.md` — diretrizes arquiteturais (fonte de verdade)
 - `.github/AI_SAFETY.md` — proibicoes absolutas e o que exige confirmacao
-- `docs/adr/` — ADR-001 memoria backend-agnostica · ADR-002 guards em stdlib pura ·
-  ADR-003 divida admin key vs. RBAC · ADR-004 protocolo de Calibracao · ADR-010 skills operacionais de agente (`mattpocock/skills`)
+- `docs/adr/` — vigencia resolvida em `.neural-flow/indice-regras.md` (ADR-013):
+  - ADR-001 memoria backend-agnostica (superado pelo ADR-015 na referencia Azure)
+  - ADR-002 guards em stdlib pura
+  - ADR-003 divida admin key vs. RBAC (superado pelo ADR-015)
+  - ADR-004 protocolo de Calibracao
+  - ADR-005 grafo do graphify neste repositorio (proposto, aguarda decisao humana)
+  - ADR-006 gateway de acoes (superado pelo ADR-012)
+  - ADR-007 sandbox obrigatoria (superado pelos ADR-008, ADR-011 e ADR-012)
+  - ADR-008 adaptadores de sandbox (superado pelos ADR-011 e ADR-012)
+  - ADR-009 base documental do produto antes da implementacao
+  - ADR-010 skills operacionais de agente (`mattpocock/skills`)
+  - ADR-011 gateway sem sandbox interno (superado pelo ADR-012)
+  - ADR-012 validacao local sem executor de acoes
+  - ADR-013 vigencia das regras no indice
+  - ADR-014 evidencia compartilhada dos guards
+  - ADR-015 retirar a referencia Azure do Neural-Memory
 - `docs/protocols/README.md` — matriz de protocolos e o gate primario de cada um
 - `docs/Manifest-Dev-AI.md` — manifesto (gates, sprints, niveis de autonomia)
