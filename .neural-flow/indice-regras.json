@@ -211,7 +211,7 @@
       ]
     }
   ],
-  "impressao_digital": "ee88d0494ff7085a",
+  "impressao_digital": "e0fcd9f000f8b51d",
   "fontes": [
     ".github/AI_SAFETY.md",
     "AGENTS.md",
@@ -761,7 +761,7 @@
       "id": "MEM-004",
       "categoria": "memoria",
       "regra": "Toda diretriz forte tem guard (principio n. 0). Guard novo entra pelo dicionario GUARDS de nfgate.py e chega com protocolo em docs/protocols/, testes nas duas direcoes e entrada no diagrama — no mesmo commit.",
-      "fonte": "MEMORY.md:44",
+      "fonte": "MEMORY.md:47",
       "secao": "Guards",
       "guard": null
     },
@@ -769,7 +769,7 @@
       "id": "MEM-005",
       "categoria": "memoria",
       "regra": "NFGUARDASSINATURA em todo script instalavel. Sem a assinatura o nfgate se recusa a executar o arquivo: projeto brownfield pode ter homonimo com outra interface. Referencia: nfgate.ehnosso().",
-      "fonte": "MEMORY.md:47",
+      "fonte": "MEMORY.md:50",
       "secao": "Guards",
       "guard": null
     },
@@ -777,7 +777,7 @@
       "id": "MEM-006",
       "categoria": "memoria",
       "regra": "Nunca sobrescrever trabalho do adotante. Colisao de script vira instalacao lado a lado (nf<nome>); porta de entrada que ja existia recebe as diretrizes anexadas. Sempre com aviso no relatorio.",
-      "fonte": "MEMORY.md:71",
+      "fonte": "MEMORY.md:74",
       "secao": "Instalador",
       "guard": null
     },
@@ -785,7 +785,7 @@
       "id": "MEM-007",
       "categoria": "memoria",
       "regra": "Template vai para o projeto via copiartemplate, nunca readtext direto: o cabecalho > TEMPLATE Neural-Flow desliga ehtemplate() e faz o artefato nascer invisivel para o gate.",
-      "fonte": "MEMORY.md:74",
+      "fonte": "MEMORY.md:77",
       "secao": "Instalador",
       "guard": null
     },
@@ -793,7 +793,7 @@
       "id": "MEM-008",
       "categoria": "memoria",
       "regra": "O ADR-015 retirou a integracao do framework. O historico Git preserva o codigo. O ciclo de vida dos recursos e do state exige autorizacao humana.",
-      "fonte": "MEMORY.md:84",
+      "fonte": "MEMORY.md:87",
       "secao": "Infraestrutura Azure legada",
       "guard": null
     },
@@ -801,7 +801,7 @@
       "id": "MEM-009",
       "categoria": "memoria",
       "regra": "Sempre datar (data absoluta, nunca relativa).",
-      "fonte": "MEMORY.md:148",
+      "fonte": "MEMORY.md:151",
       "secao": "4. Solutions Log and Lessons Learned",
       "guard": null
     }

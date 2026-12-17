@@ -11,7 +11,7 @@
 - Ultima atualizacao: `2026-12-17`
 - Nivel de autonomia: `A1`
 - Blocker principal: `nenhum`
-- Proxima acao: `observar o primeiro run do CI com lint e compilacao apos autorizacao de commit`
+- Proxima acao: `nenhuma; o workflow Neural-Flow Gates segue desligado no GitHub por decisao humana e a validacao e local`
 
 ## FinOps de Tokens
 

@@ -31,7 +31,10 @@
 - **CI:** `.github/workflows/neural-flow-gates.yml` — lint (`ruff`, regras em `ruff.toml`),
   compilacao, testes em 3.10 e 3.12, prova de
   reprovacao (fixture violadora sai 1), prova de aprovacao (fixture conforme sai 0) e
-  dogfood (o gate sobre este repositorio).
+  dogfood (o gate sobre este repositorio). **Desligado neste repositorio** no GitHub
+  (`disabled_manually`) por decisao humana mantida em 2026-12-17: a validacao antes do
+  commit e local (gate, testes, `ruff`, `compileall`). O instalador continua copiando o
+  workflow para o projeto adotante.
 - **Hook local:** `core.hooksPath=.githooks`; o pre-commit roda o gate sobre o **stage**.
 
 ## 2. Critical Decisions and Code Patterns
