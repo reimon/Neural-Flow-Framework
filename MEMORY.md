@@ -182,5 +182,6 @@ Regras deste log:
   - ADR-013 vigencia das regras no indice
   - ADR-014 evidencia compartilhada dos guards
   - ADR-015 retirar a referencia Azure do Neural-Memory
+  - ADR-016 consumo sem registro como excecao formal do B4
 - `docs/protocols/README.md` — matriz de protocolos e o gate primario de cada um
 - `docs/Manifest-Dev-AI.md` — manifesto (gates, sprints, niveis de autonomia)

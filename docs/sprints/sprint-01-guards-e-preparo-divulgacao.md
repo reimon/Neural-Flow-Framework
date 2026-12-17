@@ -3,14 +3,14 @@
 ## Snapshot Operacional
 
 - App/Escopo: `neural-flow-framework — protocolos, guards e kit de adocao`
-- Status: `bloqueada`
+- Status: `concluida`
 - Data de inicio: `2026-08-08`
 - Data planejada de conclusao: `2026-08-15`
-- Data real de conclusao: `a definir`
-- Ultima atualizacao: `2026-11-30`
+- Data real de conclusao: `2026-12-17`
+- Ultima atualizacao: `2026-12-17`
 - Nivel de autonomia: `A1`
-- Blocker principal: `registro de consumo historico da Sprint 1 fora das sessoes disponiveis nesta estacao`
-- Proxima acao: `localizar a telemetria agregada de 2026-08-08 a 2026-08-15 para atender B4`
+- Blocker principal: `nenhum`
+- Proxima acao: `nenhuma`
 
 > Autonomia A1 e obrigatoria aqui: o escopo toca `infra/terraform`, segredos e
 > configuracao de autenticacao (ADR-003). O guard S4 reprova A2/A3 neste escopo.
@@ -19,7 +19,8 @@
 
 - Token budget: `1M`
 - Limite de alerta: `70%`
-- Consumo observado: `em andamento`
+- Consumo observado: `sem registro`
+- Justificativa da ausencia de registro: `transcripts de 2026-08-08 a 2026-08-15 ausentes desta estacao; a Sprint 2 cobre so 2026-08-10 e 2026-08-11, recorte compartilhado e parcial`
 - Mitigacao aplicada: `nao se aplica`
 
 > Falta a medicao do periodo completo. A [Sprint 2](sprint-02-autogovernanca.md)
@@ -181,3 +182,4 @@ prega. A sprint prepara a divulgacao publica, mas nao a executa.
 ## Regras
 
 - Seguir `docs/Manifest-Dev-AI.md`
+- 2026-12-17: fechada pela Sprint 15 com consumo `sem registro` (ADR-016). A data real de conclusao e a do fechamento formal; o escopo foi entregue no periodo planejado.

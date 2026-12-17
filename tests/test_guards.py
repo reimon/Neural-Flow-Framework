@@ -175,6 +175,37 @@ class TestRegrasCriticas(unittest.TestCase):
             self.assertIn("B3", saida)
             self.assertNotIn("NameError", saida)
 
+    def _budget_sem_registro(self, justificativa: str | None) -> tuple[int, str]:
+        """Sprint concluida cujo consumo nao pode ser medido (ADR-016)."""
+        import tempfile
+
+        sprint = """# Sprint 9
+## Snapshot Operacional
+- Status: `concluida`
+## FinOps de Tokens
+- Token budget: `1M`
+- Consumo observado: `sem registro`
+"""
+        if justificativa is not None:
+            sprint += f"- Justificativa da ausencia de registro: `{justificativa}`\n"
+        with tempfile.TemporaryDirectory() as tmp:
+            destino = Path(tmp) / "docs" / "sprints"
+            destino.mkdir(parents=True)
+            (destino / "sprint-09.md").write_text(sprint, encoding="utf-8")
+            return rodar("validate_token_budget.py", Path(tmp))
+
+    def test_consumo_sem_registro_justificado_fecha_sprint(self) -> None:
+        codigo, saida = self._budget_sem_registro(
+            "transcripts do periodo ausentes desta estacao")
+        self.assertEqual(codigo, 0, saida)
+
+    def test_consumo_sem_registro_sem_justificativa_reprova_b4(self) -> None:
+        for justificativa in (None, "nao se aplica", ""):
+            with self.subTest(justificativa=justificativa):
+                codigo, saida = self._budget_sem_registro(justificativa)
+                self.assertEqual(codigo, 1, saida)
+                self.assertIn("B4", saida)
+
     def test_calibracao_exige_resultado_de_verificacao(self) -> None:
         import tempfile
 

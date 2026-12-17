@@ -7,7 +7,7 @@ Consulte este indice **antes** de ler os arquivos. Cada linha traz a fonte
 (`arquivo:linha`) — leia so o que a resposta exigir.
 
 - regras indexadas: **65**
-- impressao digital das fontes: `e0fcd9f000f8b51d`
+- impressao digital das fontes: `367f1997a1395588`
 
 ## Guards executaveis
 
@@ -135,6 +135,7 @@ Rode todos com `python3 scripts/nf_gate.py`. Nunca use `--no-verify`.
 - [ADR-013](../docs/adr/ADR-013-vigencia-no-indice.md) — aceito (sprint 11). Publicar separadamente as regras vigentes, as regras historicas e as relacoes de superacao no indice. Resolver o escopo declarado em Status pelas secoes do documento anterior. Um mapeamento versionado associa titulos antigos ao escopo.
 - [ADR-014](../docs/adr/ADR-014-relatorio-dos-guards.md) — aceito (sprint 12). Gerar o relatorio de execucao no gate. Cada guard registra estado, arquivos, achados e motivo. Terminal, painel e resumo do CI apresentam esses resultados. O painel pode abrir um relatorio salvo, inclusive o de uma execucao reprovada.
 - [ADR-015](../docs/adr/ADR-015-retirar-referencia-azure.md) — aceito (sprint 4). Retirar do repositorio a busca Azure, o servidor MCP de referencia, a ingestao Azure, o hook de reindexacao e o workflow correspondente. A entrada legada `scripts/ingest.py` informa a retirada quando chamada diretamente.
+- [ADR-016](../docs/adr/ADR-016-consumo-sem-registro.md) — aceito (sprint 15). `Consumo observado` aceita o valor `sem registro` quando a sprint declara `Justificativa da ausencia de registro` com o motivo. Sem a justificativa, ou com valor vazio como `nao se aplica`, o guard reprova: B4 na sprint `concluida` e B2 nos demais status.
 
 ## Regras historicas
 

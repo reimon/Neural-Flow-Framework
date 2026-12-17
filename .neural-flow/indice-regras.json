@@ -147,6 +147,13 @@
       "status": "aceito (sprint 4)",
       "decisao": "Retirar do repositorio a busca Azure, o servidor MCP de referencia, a ingestao Azure, o hook de reindexacao e o workflow correspondente. A entrada legada `scripts/ingest.py` informa a retirada quando chamada diretamente.",
       "superacoes": []
+    },
+    {
+      "adr": "ADR-016",
+      "fonte": "docs/adr/ADR-016-consumo-sem-registro.md",
+      "status": "aceito (sprint 15)",
+      "decisao": "`Consumo observado` aceita o valor `sem registro` quando a sprint declara `Justificativa da ausencia de registro` com o motivo. Sem a justificativa, ou com valor vazio como `nao se aplica`, o guard reprova: B4 na sprint `concluida` e B2 nos demais status.",
+      "superacoes": []
     }
   ],
   "regras_historicas": [
@@ -211,7 +218,7 @@
       ]
     }
   ],
-  "impressao_digital": "e0fcd9f000f8b51d",
+  "impressao_digital": "367f1997a1395588",
   "fontes": [
     ".github/AI_SAFETY.md",
     "AGENTS.md",
@@ -232,6 +239,7 @@
     "docs/adr/ADR-013-vigencia-no-indice.md",
     "docs/adr/ADR-014-relatorio-dos-guards.md",
     "docs/adr/ADR-015-retirar-referencia-azure.md",
+    "docs/adr/ADR-016-consumo-sem-registro.md",
     "docs/protocols/README.md",
     "docs/protocols/adr-governance.md",
     "docs/protocols/aegis-security.md",

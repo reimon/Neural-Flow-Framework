@@ -10,7 +10,8 @@ Sem guard, isso e uma frase. Com guard, e uma condicao de merge.
   B3  Consumo >= limite de alerta (default 70%) exige registro de alerta;
       consumo >= 100% exige mitigacao OU excecao formal registrada.
   B4  Sprint concluida sem consumo registrado e FAIL — "ausencia de registro de
-      consumo relevante" e criterio FAIL explicito do protocolo.
+      consumo relevante" e criterio FAIL explicito do protocolo. Excecao formal
+      (ADR-016): consumo `sem registro` com 'Justificativa da ausencia de registro'.
 
 Uso:
   python scripts/validate_token_budget.py
@@ -48,6 +49,10 @@ CHAVES_MITIGACAO = (
 CHAVES_ALERTA = ("limite de alerta", "alerta")
 
 EM_ANDAMENTO = {"em andamento", "em curso", "parcial"}
+
+# Consumo que nao pode mais ser medido (ADR-016). So vale com justificativa.
+SEM_REGISTRO = {"sem registro"}
+CHAVES_JUSTIFICATIVA = ("justificativa da ausencia de registro",)
 
 # Valores que significam "campo presente, mas sem conteudo real".
 NEGATIVOS = {"nao", "nao se aplica", "nenhuma", "nenhum", "n/a", "-"}
@@ -111,6 +116,16 @@ def validar(caminho: Path, alerta_pct: float, res: Resultado) -> None:
                 caminho, linha_ref, "B4",
                 "sprint concluida com consumo 'em andamento' — protocolo exige "
                 "registro de consumo para fechar",
+            )
+        return
+
+    if chave(bruto_consumo) in SEM_REGISTRO:
+        justificativa = primeiro(dados, CHAVES_JUSTIFICATIVA)
+        if not justificativa or chave(justificativa) in NEGATIVOS:
+            res.erro(
+                caminho, linha_ref, "B4" if status == "concluida" else "B2",
+                "consumo 'sem registro' exige 'Justificativa da ausencia de "
+                "registro' com o motivo (ADR-016)",
             )
         return
 

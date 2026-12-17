@@ -75,6 +75,11 @@ python scripts/nf_gate.py                  # todos os guards
 
 Verifica: B1 budget declarado · B2 consumo registrado · B3 estouro exige mitigacao ou excecao formal · B4 sprint concluida sem consumo e FAIL.
 
+Excecao formal (ADR-016): consumo que nao pode mais ser medido se registra como
+`Consumo observado: sem registro`, com `Justificativa da ausencia de registro`
+informando o motivo. Sem justificativa, o guard reprova (B4 na sprint concluida, B2
+nos demais status). Nunca registrar numero estimado sem fonte.
+
 Roda no **pre-commit** (sobre o que esta em stage, nao sobre a arvore de trabalho) e no
 **CI** (autoritativo — hook local e opt-in por clone). Instalacao em
 `templates/githooks/pre-commit` e `.github/workflows/neural-flow-gates.yml`.

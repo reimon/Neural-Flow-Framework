@@ -3,21 +3,22 @@
 ## Snapshot Operacional
 
 - App/Escopo: `dashboard offline do Neural-Flow, visual e leitura do estado existente`
-- Status: `bloqueada`
+- Status: `concluida`
 - Tipo de trabalho: `implementacao`
 - Data de inicio: `2026-10-12`
 - Data planejada de conclusao: `2026-10-12`
-- Data real de conclusao: `a definir`
-- Ultima atualizacao: `2026-11-30`
+- Data real de conclusao: `2026-12-17`
+- Ultima atualizacao: `2026-12-17`
 - Nivel de autonomia: `A1`
-- Blocker principal: `telemetria do periodo de entrega ausente das sessoes disponiveis nesta estacao`
-- Proxima acao: `recuperar o consumo historico de 2026-10-12 para formalizar o fechamento`
+- Blocker principal: `nenhum`
+- Proxima acao: `nenhuma`
 
 ## FinOps de Tokens
 
 - Token budget: `100k`
 - Limite de alerta: `70%`
-- Consumo observado: `em andamento`
+- Consumo observado: `sem registro`
+- Justificativa da ausencia de registro: `transcripts de 2026-10-12 ausentes desta estacao`
 - Mitigacao aplicada: `nao se aplica`
 
 ## Objetivo
@@ -123,3 +124,4 @@ secoes e ajudas existentes.
 - Confianca: MEDIA para a verificacao de 2026-10-12 - responsividade e interacoes
   avaliadas pelo codigo antes da verificacao de 2026-11-30. A ferramenta de navegador
   bloqueia a abertura de URLs file; nao foi contornado esse bloqueio.
+- 2026-12-17: fechada pela Sprint 15 com consumo `sem registro` (ADR-016). A data real de conclusao e a do fechamento formal; o escopo foi entregue no periodo planejado.

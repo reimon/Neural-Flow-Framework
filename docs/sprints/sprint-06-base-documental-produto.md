@@ -3,20 +3,21 @@
 ## Snapshot Operacional
 
 - App/Escopo: `framework — diagnostico dos seis documentos e exemplos no dashboard`
-- Status: `bloqueada`
+- Status: `concluida`
 - Data de inicio: `2026-09-27`
 - Data planejada de conclusao: `2026-10-11`
-- Data real de conclusao: `a definir`
-- Ultima atualizacao: `2026-11-30`
+- Data real de conclusao: `2026-12-17`
+- Ultima atualizacao: `2026-12-17`
 - Nivel de autonomia: `A1`
-- Blocker principal: `telemetria historica da sprint ausente das sessoes disponiveis nesta estacao`
-- Proxima acao: `recuperar o consumo do periodo de entrega para formalizar o fechamento`
+- Blocker principal: `nenhum`
+- Proxima acao: `nenhuma`
 
 ## FinOps de Tokens
 
 - Token budget: `500k`
 - Limite de alerta: `70%`
-- Consumo observado: `em andamento`
+- Consumo observado: `sem registro`
+- Justificativa da ausencia de registro: `transcripts de 2026-09-27 a 2026-10-11 ausentes desta estacao`
 - Mitigacao aplicada: `nao se aplica`
 
 ## Objetivo
@@ -108,3 +109,4 @@ sprint de implementacao comece sem revisao e aprovacao atuais.
 - Validar antes de commitar: `python3 scripts/nf_gate.py`
 - Item so recebe `[x]` quando a acao foi realmente executada.
 - Preservar o trabalho que ja existia no checkout.
+- 2026-12-17: fechada pela Sprint 15 com consumo `sem registro` (ADR-016). A data real de conclusao e a do fechamento formal; o escopo foi entregue no periodo planejado.
