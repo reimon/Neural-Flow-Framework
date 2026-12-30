@@ -36,10 +36,11 @@ import argparse
 import base64
 import html
 import json
+import os
 import re
 import sys
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -91,6 +92,7 @@ PROTOCOLOS = [
     ("Vetor de Contexto", "context"), ("Evidencia Sintetica", "smoke"),
     ("Aegis", None), ("Neural-Memory", None), ("ADR Governance", "adr"),
     ("Spec-First", "spec"), ("Loop Autonomo", None), ("Calibracao", "calibration"),
+    ("Integracoes obrigatorias", "integracoes"),
 ]
 
 RE_ITEM = re.compile(r"^\s*[-*]\s*\[(?P<marca>[ xX])\]\s*(?:\*\*)?(?P<id>[\w.]+)")
@@ -153,6 +155,8 @@ class Dados:
     atualizacoes: dict = field(default_factory=dict)
     skills: list[dict] = field(default_factory=list)
     info_projeto: dict = field(default_factory=dict)
+    atividade_ate: date | None = None
+    ponytail_board: str = ""
 
     @property
     def ativa(self) -> Sprint | None:
@@ -1157,6 +1161,17 @@ def coletar_projeto(raiz: Path) -> dict:
     }
 
 
+def link_board_ponytail() -> str:
+    config = Path(os.environ.get("XDG_CONFIG_HOME", ""))
+    if not config.is_absolute():
+        config = Path.home() / ".config"
+    board = config / "ponytail" / "band" / "board.html"
+    try:
+        return board.as_uri() if board.is_file() else ""
+    except OSError:
+        return ""
+
+
 def coletar(raiz: Path, projeto: str | None, gerado_em: str | None = None,
             transcripts: Path | None = None, dias: int = 30,
             relatorio_guards: Path | None = None) -> Dados:
@@ -1177,6 +1192,7 @@ def coletar(raiz: Path, projeto: str | None, gerado_em: str | None = None,
         atualizacoes=coletar_atualizacoes(raiz),
         skills=coletar_skills(raiz),
         info_projeto=coletar_projeto(raiz),
+        atividade_ate=None if gerado_em else datetime.now(timezone.utc).date(),
     )
 
 
@@ -1202,7 +1218,8 @@ def nome_ferramenta(bruto: str) -> str:
     return bruto
 
 
-def area_temporal(pontos: list[tuple[str, int]], cor: str, altura: int = 76) -> str:
+def area_temporal(pontos: list[tuple[str, int]], cor: str, altura: int = 76,
+                  id_gradiente: str | None = None) -> str:
     """Serie no tempo: linha de 2px, area suave por baixo, ultimo ponto marcado.
 
     O endpoint destacado responde "onde estamos agora", que e a pergunta que se
@@ -1220,7 +1237,7 @@ def area_temporal(pontos: list[tuple[str, int]], cor: str, altura: int = 76) -> 
     area = linha + f" L{xs[-1]:.2f},{altura - pad:.2f} L{xs[0]:.2f},{altura - pad:.2f} Z"
     # O ponto e um traco redondo de comprimento zero para manter o diametro em pixels.
     final = f"M{xs[-1]:.2f},{ys[-1]:.2f} h0"
-    ident = f"g{abs(hash(tuple(valores))) % 100000}"
+    ident = id_gradiente or f"g{abs(hash(tuple(valores))) % 100000}"
     return f"""<svg class="svg-area" viewBox="0 0 100 {altura}" preserveAspectRatio="none"
  role="img" aria-label="serie temporal, {n} pontos, maximo {teto}">
 <defs><linearGradient id="{ident}" x1="0" y1="0" x2="0" y2="1">
@@ -1496,6 +1513,7 @@ supersecao, alem de exigir que ADR aceito aponte a sprint de origem.</p>"""),
 }
 
 AJUDA_PROTOCOLOS = {
+    "Integracoes obrigatorias": "Exige o registro da ferramenta usada, do relatorio e do alvo nas etapas que se aplicam ao trabalho.",
     "State Protocol": "Nenhuma execucao tecnica comeca sem sprint validada, com snapshot completo e status sem ambiguidade. Evita que o agente opere sem contexto minimo e reduz mudanca fora de escopo.",
     "Circuit Breaker": "Toda sprint declara orcamento de tokens e politica de bloqueio. Ao estourar, exige mitigacao registrada ou excecao formal — o FinOps deixa de ser revisao semanal e vira trava ativa.",
     "Vetor de Contexto": "Toda decisao tecnica ancorada em pelo menos uma fonte verificavel — e verificavel quer dizer que a fonte existe. Tambem define qual ferramenta usar para cada classe de pergunta: indice para estrutura, RAG para historico, execucao para comportamento.",
@@ -1761,6 +1779,25 @@ TRADUCOES_UI = {
     "no dia registrado": "on the recorded day",
     "Ferramentas mais usadas": "Most used tools",
     "Sessoes por consumo": "Sessions by usage",
+    "Atividade dos agentes": "Agent activity",
+    "Uso registrado neste projeto por dia, em UTC.": "Recorded usage for this project by day, in UTC.",
+    "Periodo da atividade (dias)": "Activity period (days)",
+    "Dias com atividade": "Active days",
+    "Nenhuma atividade registrada neste periodo.": "No activity recorded in this period.",
+    "Nenhuma sessao identificada neste periodo.": "No identified sessions in this period.",
+    "Sem consumo de tokens registrado neste periodo.": "No token usage recorded in this period.",
+    "Sessoes no periodo": "Sessions in this period",
+    "Ultima atividade": "Last activity",
+    "Sessao": "Session",
+    "Provedor": "Provider",
+    "Tempo de turnos": "Turn duration",
+    "Custo (USD)": "Cost (USD)",
+    "Testes": "Tests",
+    "Duracao registrada pelo Codex, atribuida ao dia em que o turno terminou.":
+        "Duration recorded by Codex, counted on the day the turn ended.",
+    "Abrir Board do Ponytail": "Open Ponytail Board",
+    "Arquivo local com todos os projetos registrados pelo Ponytail no Claude Code.":
+        "Local file with every project recorded by Ponytail in Claude Code.",
     "menos": "less",
     "mais": "more",
     "pico ": "peak ",
@@ -1918,6 +1955,15 @@ def script_interface() -> str:
   themes.forEach(theme => theme.addEventListener('change', () => {
     try { localStorage.setItem('nf-dashboard-theme', theme.id); } catch (_) {}
   }));
+  const periodo = document.getElementById('periodo-atividade');
+  if (periodo) {
+    const paineis = [...document.querySelectorAll('[data-activity-window]')];
+    const filtrar = () => paineis.forEach(painel => {
+      painel.hidden = painel.dataset.activityWindow !== periodo.value;
+    });
+    periodo.addEventListener('change', filtrar);
+    filtrar();
+  }
   document.querySelectorAll('[data-copy-prompt]').forEach(button => {
     button.addEventListener('click', async () => {
       const source = document.getElementById(button.dataset.copyPrompt);
@@ -2120,6 +2166,97 @@ def data_snapshot(d: Dados) -> date | None:
         return date.fromisoformat(d.gerado_em.split()[0])
     except (ValueError, IndexError):
         return None
+
+
+def formatar_tempo_turnos(milissegundos: int) -> str:
+    minutos, segundos = divmod(milissegundos // 1000, 60)
+    horas, minutos = divmod(minutos, 60)
+    if horas:
+        return f"{horas} h {minutos} min"
+    return f"{minutos} min {segundos} s" if minutos else f"{segundos} s"
+
+
+def atividade_dos_agentes(d: Dados) -> str:
+    board = ""
+    if d.ponytail_board:
+        board = (f'<div class="activity-board"><a class="overview-link" href="{e(d.ponytail_board)}" '
+                 'target="_blank" rel="noopener noreferrer">Abrir Board do Ponytail</a>'
+                 '<p class="nota">Arquivo local com todos os projetos registrados pelo Ponytail '
+                 'no Claude Code.</p></div>')
+
+    vazio = '<p class="vazio">Nenhuma atividade registrada neste periodo.</p>'
+    fim = d.atividade_ate or data_snapshot(d)
+    tel = d.tokens
+    limite = min(d.janela_dias, 90)
+    if tel is None or not (tel.por_dia or tel.detalhe_sessoes) or fim is None or limite < 1:
+        return vazio + board
+
+    periodos = [dias for dias in (7, 30) if dias < limite] + [limite]
+    padrao = 30 if 30 in periodos else limite
+    opcoes = "".join(f'<option value="{dias}"{" selected" if dias == padrao else ""}>{dias}</option>'
+                     for dias in periodos)
+    filtro = ('<div class="activity-filter"><label for="periodo-atividade">Periodo da atividade (dias)</label>'
+              f'<select id="periodo-atividade">{opcoes}</select></div>')
+
+    paineis = []
+    ultimo = fim.isoformat()
+    for dias in periodos:
+        primeira_data = fim - timedelta(days=dias - 1)
+        primeiro = primeira_data.isoformat()
+        janela = {dia: c for dia, c in tel.por_dia.items() if primeiro <= dia <= ultimo}
+        atributo = f'data-activity-window="{dias}"' + (" hidden" if dias != padrao else "")
+        sessoes = []
+        dias_com_atividade = set(janela)
+        for sessao in tel.detalhe_sessoes.values():
+            consumo = {dia: c for dia, c in sessao.por_dia.items() if dia in janela}
+            tempos = {dia: ms for dia, ms in sessao.duracao_por_dia_ms.items() if primeiro <= dia <= ultimo}
+            dias_sessao = consumo.keys() | tempos.keys()
+            if dias_sessao:
+                dias_com_atividade.update(dias_sessao)
+                tempo = formatar_tempo_turnos(sum(tempos.values())) if tempos else "sem registro"
+                total = fmt(sum(c.faturavel for c in consumo.values())) if consumo else "sem registro"
+                sessoes.append((max(dias_sessao), sessao.id, sessao.provedor, total, tempo))
+        if not dias_com_atividade:
+            paineis.append(f'<section {atributo}>{vazio}</section>')
+            continue
+
+        sessoes.sort(reverse=True)
+        grafo = '<p class="vazio">Sem consumo de tokens registrado neste periodo.</p>'
+        if janela:
+            pontos = []
+            for deslocamento in range(dias):
+                dia = (primeira_data + timedelta(days=deslocamento)).isoformat()
+                pontos.append((dia, janela[dia].faturavel if dia in janela else 0))
+            area = area_temporal(pontos, "var(--series-1)", 88, id_gradiente=f"atividade-dias-{dias}")
+            grafo = ('<p class="sub">Consumo por dia, tokens faturaveis</p>' + area
+                     + f'<div class="eixo"><span>{primeiro}</span><span>{ultimo}</span></div>')
+
+        consumo_total = fmt(sum(c.faturavel for c in janela.values())) if janela else "sem registro"
+        requisicoes = fmt(sum(c.requisicoes for c in janela.values())) if janela else "sem registro"
+        linhas = "".join(
+            f'<tr><th scope="row"><code>{e(id_sessao[:12])}</code></th><td>{e(provedor)}</td>'
+            f'<td>{dia}</td><td class="num">{total}</td>'
+            f'<td>{tempo}</td><td>sem registro</td><td>sem registro</td></tr>'
+            for dia, id_sessao, provedor, total, tempo in sessoes
+        )
+        tabela = ('<div class="activity-table" tabindex="0" role="region" aria-label="Sessoes no periodo">'
+                  '<table><thead><tr><th scope="col">Sessao</th><th scope="col">Provedor</th>'
+                  '<th scope="col">Ultima atividade</th><th scope="col">Tokens faturaveis</th>'
+                  '<th scope="col" title="Duracao registrada pelo Codex, atribuida ao dia em que o turno terminou.">'
+                  'Tempo de turnos</th><th scope="col">Custo (USD)</th>'
+                  '<th scope="col">Testes</th></tr></thead>'
+                  f'<tbody>{linhas}</tbody></table></div>' if linhas else
+                  '<p class="vazio">Nenhuma sessao identificada neste periodo.</p>')
+        paineis.append(f"""<section {atributo}>
+          <dl class="activity-totals">
+            <div><dt>Sessoes</dt><dd class="num">{fmt(len(sessoes))}</dd></div>
+            <div><dt>Tokens faturaveis</dt><dd class="num">{consumo_total}</dd></div>
+            <div><dt>Requisicoes</dt><dd class="num">{requisicoes}</dd></div>
+            <div><dt>Dias com atividade</dt><dd class="num">{fmt(len(dias_com_atividade))}</dd></div>
+          </dl>
+          {grafo}<h3>Sessoes no periodo</h3>{tabela}
+        </section>""")
+    return filtro + "".join(paineis) + board
 
 
 def prioridades(d: Dados) -> list[tuple[str, str, str]]:
@@ -2458,7 +2595,7 @@ def render(d: Dados, rel_grafo: str = "graphify-out/") -> str:
         ferramentas = [(nome_ferramenta(n), v) for n, v in
                        sorted(tel.ferramentas.items(), key=lambda kv: -kv[1])[:7]]
         dias_ritmo = sorted({d for d, _ in tel.por_hora})[-7:]
-        sessoes = sorted(tel.detalhe_sessoes.values(),
+        sessoes = sorted((s for s in tel.detalhe_sessoes.values() if s.consumo.requisicoes),
                          key=lambda s: -s.consumo.faturavel)[:5]
 
         serie = (
@@ -3214,6 +3351,7 @@ def render(d: Dados, rel_grafo: str = "graphify-out/") -> str:
         loop=corpo_loop,
         tokens=corpo_tokens,
         ritmo=corpo_ritmo,
+        atividade=atividade_dos_agentes(d),
         protocolos=corpo_prot,
         documentos_produto=corpo_documentos,
         atualizacoes=corpo_atualizacoes,
@@ -3515,6 +3653,24 @@ h2{{font-size:11.5px;font-weight:660;letter-spacing:.1em;text-transform:uppercas
   color:var(--text-2)}}
 .ses-d{{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}}
 .ses-v{{font-size:12.5px;font-weight:560;text-align:right;min-width:52px}}
+.activity-card{{margin-top:14px;min-width:0}}
+.activity-filter{{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:12px 0;margin-bottom:12px;border-bottom:1px solid var(--line);font-size:13px}}
+.activity-filter select{{font:inherit;color:var(--text);background:var(--surface);min-height:36px;
+  border:1px solid var(--line-forte);border-radius:6px;padding:4px 8px}}
+.activity-filter select:focus-visible{{outline:2px solid var(--marca);outline-offset:3px}}
+.activity-totals{{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));
+  gap:12px;margin:0 0 16px;padding:0}}
+.activity-totals div{{min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:8px}}
+.activity-totals dt{{color:var(--text-2);font-size:12px;overflow-wrap:anywhere}}
+.activity-totals dd{{margin:4px 0 0;font-size:clamp(16px,2.6vw,23px);font-weight:650;overflow-wrap:anywhere}}
+.activity-card .svg-area{{height:clamp(100px,16vw,180px)}}
+.activity-card h3{{margin:16px 0 8px;font-size:15px}}
+.activity-table{{max-height:26rem;overflow:auto;border:1px solid var(--line);border-radius:8px}}
+.activity-table table{{width:100%;margin:0;border-collapse:separate;border-spacing:0;white-space:nowrap}}
+.activity-table th,.activity-table td{{padding:8px 10px;font-size:12px;text-align:left}}
+.activity-table thead th{{position:sticky;top:0;background:var(--surface);text-transform:none}}
+.activity-board .nota{{margin-top:4px}}
 /* Ajuda contextual — popover nativo, sem JavaScript */
 .help{{all:unset;display:inline-flex;align-items:center;justify-content:center;
   width:17px;height:17px;margin-left:7px;border:1px solid var(--line);border-radius:50%;
@@ -3856,7 +4012,7 @@ header{{margin-bottom:0;padding-bottom:14px;border-bottom:0}}
 <section class="alternate-view" id="operacao" tabindex="-1" aria-labelledby="operacao-heading">
 <h2 class="view-heading" id="operacao-heading">Operacao</h2>
 <nav class="section-nav" aria-label="Navegacao da operacao">
-  <a href="#sprint">Sprint</a><a href="#guards">Controles</a><a href="#smoke">smoke-gate</a><a href="#grafo">Conhecimento</a><a href="#loop">Loop</a><a href="#finops">Orcamento</a><a href="#tokens">Tokens</a><a href="#ritmo">Ritmo</a><a href="#historico">Historico</a>
+  <a href="#sprint">Sprint</a><a href="#guards">Controles</a><a href="#smoke">smoke-gate</a><a href="#grafo">Conhecimento</a><a href="#loop">Loop</a><a href="#finops">Orcamento</a><a href="#tokens">Tokens</a><a href="#ritmo">Ritmo</a><a href="#atividade">Atividade dos agentes</a><a href="#historico">Historico</a>
 </nav>
 
 <section class="card" id="sprint"><h2>Sprint ativa{ajuda_sprint}</h2>{sprint}</section>
@@ -3880,6 +4036,10 @@ header{{margin-bottom:0;padding-bottom:14px;border-bottom:0}}
       <p class="sub">Como o trabalho se distribuiu</p>{ritmo}</section>
   </div>
 </div>
+<section class="card activity-card" id="atividade" aria-labelledby="atividade-heading">
+  <h2 id="atividade-heading">Atividade dos agentes</h2>
+  <p class="sub">Uso registrado neste projeto por dia, em UTC.</p>{atividade}
+</section>
 {historico}
 <details class="indicator-details"><summary>Indicadores do projeto</summary><div class="tiles">{tiles}</div></details>
 </section>
@@ -3968,12 +4128,13 @@ def main() -> int:
     # analisado. Fora dele, `relpath` sobe ate a raiz do sistema e grava algo
     # como `../../../../Users/<voce>/...` — sem sentido para quem abrir a pagina
     # e carregando o layout da maquina de quem gerou.
-    import os as _os
-
     try:
         destino.parent.relative_to(raiz)
-        rel = _os.path.relpath(raiz / "graphify-out", destino.parent)
-        rel = rel.replace(_os.sep, "/") + "/"
+        rel = os.path.relpath(raiz / "graphify-out", destino.parent)
+        rel = rel.replace(os.sep, "/") + "/"
+        # Exportacoes e demos reproduziveis omitem caminhos do perfil local.
+        if args.gerado_em is None:
+            dados.ponytail_board = link_board_ponytail()
     except ValueError:
         rel = "graphify-out/"
     destino.write_text(render(dados, rel), encoding="utf-8")

@@ -26,11 +26,14 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import stat
 import subprocess
 import sys
 from datetime import date, timedelta
 from pathlib import Path
+
+from nf_integracoes import ETAPAS, GUIA, POLITICA, numero_sprint, preparar
 
 
 RAIZ_FW = Path(__file__).resolve().parent.parent
@@ -41,7 +44,7 @@ GUARDS = [
     "validate_adr.py", "validate_module_spec.py", "validate_calibration.py",
     "validate_agent_entrypoints.py",
     "nf_dashboard.py", "nf_tokens.py", "nf_agentes.py", "nf_indice_regras.py",
-    "nf_product_docs.py",
+    "nf_product_docs.py", "nf_integracoes.py", "validate_integracoes.py",
 ]
 
 
@@ -137,6 +140,15 @@ class Instalacao:
     def copiar(self, origem: Path, destino: Path, executavel: bool = False) -> None:
         self.escrever(destino, origem.read_text(encoding="utf-8"), executavel)
 
+    def anexar(self, destino: Path, conteudo: str) -> None:
+        dados = conteudo.encode("utf-8")
+        if destino.is_file() and dados in destino.read_bytes():
+            return
+        self.criados.append(f"{self.rel(destino)} (anexado ao existente)")
+        if not self.dry_run:
+            with destino.open("ab") as arquivo:
+                arquivo.write(b"\n\n" + dados)
+
     def copiar_template(self, relativo: str, destino: Path) -> None:
         """Copia removendo o cabecalho '> TEMPLATE Neural-Flow ...'.
 
@@ -215,7 +227,7 @@ def instalar_guards(inst: Instalacao) -> None:
     )
 
 
-def instalar_governanca(inst: Instalacao, nome_projeto: str) -> None:
+def instalar_governanca(inst: Instalacao, nome_projeto: str, ponytail: bool = True) -> None:
     inst.copiar_template("templates/AGENTS-template.md", inst.alvo / "AGENTS.md")
     # CLAUDE.md carrega os principios de execucao (Karpathy) e amarra cada um ao
     # protocolo que o torna verificavel. Vale nos dois modos: e a disciplina do
@@ -235,13 +247,30 @@ def instalar_governanca(inst: Instalacao, nome_projeto: str) -> None:
         if "<Nome do Projeto>" in texto:
             alvo.write_text(texto.replace("<Nome do Projeto>", nome_projeto), encoding="utf-8")
     instalar_portas_de_agente(inst)
-    instalar_skills(inst)
+    instalar_skills(inst, ponytail)
 
 
-def instalar_skills(inst: Instalacao) -> None:
+def instalar_integracoes(inst: Instalacao) -> None:
+    inst.copiar(RAIZ_FW / GUIA, inst.alvo / GUIA)
+    destino = inst.alvo / POLITICA
+    if destino.exists():
+        inst.mantidos.append(inst.rel(destino))
+        return
+    gate = inst.alvo / "scripts/nf_gate.py"
+    if gate.is_file() and not inst.forcar and "validate_integracoes.py" not in gate.read_text(
+        encoding="utf-8", errors="replace"
+    ):
+        inst.avisos.append("Integracoes ainda inativas: atualize o nf_gate.py preservando a configuracao do projeto.")
+        return
+    numeros = (numero_sprint(p) or 0 for p in (inst.alvo / "docs/sprints").glob("sprint-*.md"))
+    politica = {"primeira_sprint": max(numeros, default=0) + 1}
+    inst.escrever(destino, json.dumps(politica, indent=2) + "\n")
+
+
+def instalar_skills(inst: Instalacao, ponytail: bool = True) -> None:
     """Instala o catalogo de skills operacionais (mattpocock/skills) em `.agents/skills` e `.claude/skills`."""
     sys.path.insert(0, str(RAIZ_FW / "scripts"))
-    from nf_agentes import DIRETORIOS_SKILLS
+    from nf_agentes import DIRETORIOS_SKILLS, PONYTAIL_ATIVACAO
 
     origem_base = RAIZ_FW / "templates" / "skills"
     if not origem_base.is_dir():
@@ -251,7 +280,12 @@ def instalar_skills(inst: Instalacao) -> None:
         destino_base = inst.alvo / dir_rel
         for arquivo_origem in arquivos_skill:
             rel = arquivo_origem.relative_to(origem_base)
+            if rel.parts[0] == "ponytail" and not ponytail:
+                continue
             inst.copiar(arquivo_origem, destino_base / rel)
+    if ponytail:
+        inst.anexar(inst.alvo / "AGENTS.md", PONYTAIL_ATIVACAO)
+        inst.anexar(inst.alvo / "CLAUDE.md", "@AGENTS.md\n")
 
 
 def instalar_portas_de_agente(inst: Instalacao) -> None:
@@ -471,6 +505,8 @@ def instalar_sprint(inst: Instalacao, nome_projeto: str, modo: str) -> None:
     linhas += [
         "## Evidencias de Implementacao", "",
         "- a preencher conforme os itens forem concluidos", "",
+        "## Integracoes obrigatorias", "",
+        *(f"- {etapa}: `a definir`" for etapa in ETAPAS), "",
         "## Pendencias para a Proxima Sprint", "",
         "- a preencher", "",
         "## Regras", "",
@@ -829,6 +865,33 @@ def configurar_git(inst: Instalacao, iniciar: bool) -> None:
 # ── CLI ────────────────────────────────────────────────────────────────────────
 
 
+def instalar_plugin_ponytail_codex() -> None:
+    codex = shutil.which("codex")
+    if not codex:
+        print("\nPonytail portatil ativo. Plugin nativo pendente: Codex CLI nao encontrado no PATH.")
+        return
+
+    origem = "DietrichGebert/ponytail"
+
+    for etapa, args in (
+        ("adicionar o marketplace", ["marketplace", "add", origem]),
+        ("instalar o plugin", ["add", "ponytail@ponytail"]),
+    ):
+        try:
+            processo = subprocess.run([codex, "plugin", *args], cwd=Path.home(),
+                                      stdin=subprocess.DEVNULL, capture_output=True, timeout=90)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            print(f"\nAviso: Ponytail nao instalado. Nao foi possivel {etapa} ({type(exc).__name__}).")
+            return
+        if processo.returncode != 0:
+            print(f"\nAviso: Ponytail nao instalado. Falha ao {etapa} (Codex: {processo.returncode}).")
+            return
+
+    print("\nPonytail instalado no Codex. Abra /hooks para revisar os hooks e iniciar uma nova sessao.")
+    if not shutil.which("node"):
+        print("Aviso: os hooks do Ponytail precisam de Node.js no PATH do Codex.")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(
         description="Instala o Neural-Flow Framework num projeto.",
@@ -850,6 +913,10 @@ def main() -> int:
         help="versao do smoke-gate (default: a mais recente publicada). "
              "Use `main` para acompanhar o branch sem pinagem.",
     )
+    ap.add_argument("--ponytail", choices=["auto", "yes", "no"], default="auto",
+                    help="auto ativa no projeto; yes tambem instala o plugin nativo no Codex; no pula o Ponytail")
+    ap.add_argument("--preparar-integracoes", action="store_true",
+                    help="baixa as ferramentas agora; sem a flag, prepare cada etapa quando precisar")
     ap.add_argument("--git-init", action="store_true", help="inicializa repo git se nao houver")
     ap.add_argument("--force", action="store_true", help="sobrescreve arquivos existentes")
     ap.add_argument("--dry-run", action="store_true", help="mostra o que faria, sem escrever")
@@ -877,7 +944,8 @@ def main() -> int:
     # O State Protocol importa o diagnostico compartilhado em runtime. Ele
     # precisa estar disponivel inclusive em projetos brownfield sem colisao.
     instalar_documentos_produto(inst, framework_existente)
-    instalar_governanca(inst, nome)
+    instalar_governanca(inst, nome, ponytail=args.ponytail != "no")
+    instalar_integracoes(inst)
     instalar_sprint(inst, nome, modo)
     if modo == "greenfield":
         instalar_greenfield(inst, nome)
@@ -905,6 +973,10 @@ def main() -> int:
             print(f"  ! {a}")
 
     if args.dry_run:
+        if args.ponytail == "yes":
+            print("  Tambem instalaria o plugin nativo no perfil do Codex.")
+        if args.preparar_integracoes:
+            print("  Prepararia: " + ", ".join(ETAPAS.values()))
         print("\nDry-run concluido.")
         return 0
 
@@ -934,6 +1006,21 @@ def main() -> int:
         print(painel.stderr.strip() or painel.stdout.strip())
         return 1
     print(painel.stdout.strip())
+    if args.ponytail != "no":
+        print("Ponytail ativo nas instrucoes do projeto.")
+    if args.ponytail == "yes":
+        instalar_plugin_ponytail_codex()
+    if args.preparar_integracoes:
+        falhou = False
+        for etapa in ETAPAS:
+            try:
+                preparar(alvo, etapa)
+            except (OSError, ValueError, subprocess.TimeoutExpired) as exc:
+                print(f"Integracao {etapa} pendente: {exc}", file=sys.stderr)
+                falhou = True
+        if falhou:
+            print(f"O kit base foi instalado. Prepare as etapas pendentes conforme {GUIA}.")
+            return 1
 
     proximos = (
         "Abra `.neural-flow/dashboard.html` e consulte os exemplos em Documentos do projeto; "
@@ -949,6 +1036,7 @@ Instalado. Proximos passos:
   2. docs/sprints/sprint-01.md — sua primeira sprint, ja valida no gate
   3. python3 scripts/nf_gate.py --list        (o que cada guard trava)
   4. python3 scripts/nf_dashboard.py --open  (o estado da governanca, visual)
+  5. {GUIA}  (preparacao e evidencia de cada etapa)
 
 O hook de pre-commit ja esta ativo: o proximo commit passa pelos guards.""")
     return 0

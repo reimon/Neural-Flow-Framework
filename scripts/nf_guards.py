@@ -238,25 +238,29 @@ def superacoes_adr(numero: int, linhas: list[str]) -> list[Superacao]:
     return relacoes
 
 
-def carregar_gate(*pastas: Path):
-    """Localiza o registro oficial inclusive quando o instalador tratou um homonimo."""
+def carregar_assinado(arquivo: str, atributo: str, *pastas: Path):
+    """Carrega um modulo do framework, inclusive quando instalado lado a lado."""
     for pasta in pastas:
-        for nome in ("nf_nf_gate.py", "nf_gate.py"):
+        for nome in (f"nf_{arquivo}", arquivo):
             caminho = pasta / nome
             if not caminho.is_file() or "NF_GUARD_ASSINATURA" not in caminho.read_text(
                 encoding="utf-8", errors="replace"
             ):
                 continue
-            spec = importlib.util.spec_from_file_location("_nf_gate_instalado", caminho)
+            spec = importlib.util.spec_from_file_location(f"_{Path(arquivo).stem}_instalado", caminho)
             if spec and spec.loader:
-                gate = importlib.util.module_from_spec(spec)
+                modulo = importlib.util.module_from_spec(spec)
                 try:
-                    spec.loader.exec_module(gate)
+                    spec.loader.exec_module(modulo)
                 except (ImportError, SyntaxError, OSError):
                     continue
-                if hasattr(gate, "GUARDS"):
-                    return gate
+                if hasattr(modulo, atributo):
+                    return modulo
     return None
+
+
+def carregar_gate(*pastas: Path):
+    return carregar_assinado("nf_gate.py", "GUARDS", *pastas)
 
 
 def carregar_config(root: Path) -> tuple[dict, str | None]:

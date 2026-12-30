@@ -6,8 +6,8 @@
 Consulte este indice **antes** de ler os arquivos. Cada linha traz a fonte
 (`arquivo:linha`) — leia so o que a resposta exigir.
 
-- regras indexadas: **65**
-- impressao digital das fontes: `367f1997a1395588`
+- regras indexadas: **66**
+- impressao digital das fontes: `8f6e16c3f6e4ef93`
 
 ## Guards executaveis
 
@@ -22,6 +22,7 @@ Rode todos com `python3 scripts/nf_gate.py`. Nunca use `--no-verify`.
 | `spec` | `spec-first` | estrutura minima de spec, invariantes com ID, aceite numerado |
 | `calibration` | `calibration` | confianca declarada, BAIXA nao fecha item, irreversivel nao vira registro |
 | `agentes` | `agent-entrypoints` | toda ferramenta de IA tem porta de entrada apontando para AGENTS.md; indice de regras em dia |
+| `integracoes` | `integracoes-obrigatorias` | evidencia de uso das ferramentas por etapa e alvo conferido |
 
 ## Seguranca
 
@@ -49,9 +50,9 @@ Rode todos com `python3 scripts/nf_gate.py`. Nunca use `--no-verify`.
 | `ARQ-004` | BAIXA e acao irreversivel (perder dado, expor dado pessoal, gastar dinheiro, mexer em producao) ⇒ pare e pergunte. | `AGENTS.md:94` | — |
 | `ARQ-005` | BAIXA e acao reversivel ⇒ siga conservador e registre a divergencia. Nao pergunte. | `AGENTS.md:96` | — |
 | `ARQ-006` | Nao pergunte o que a spec ja responde — isso e falha de leitura, nao prudencia. | `AGENTS.md:97` | — |
-| `ARQ-007` | Numeracao de ADR e sequencial e nunca reutilizada; ADR aceito e imutavel — mudanca de rumo gera ADR que o supera → guard: nfgate.py adr. | `AGENTS.md:131` | `nfgate` |
-| `ARQ-008` | Nunca commitar ou dar push sem autorizacao explicita. | `AGENTS.md:140` | — |
-| `ARQ-009` | Stage apenas os proprios arquivos — nunca o WIP de outra sessao/terminal. | `AGENTS.md:142` | — |
+| `ARQ-007` | Numeracao de ADR e sequencial e nunca reutilizada; ADR aceito e imutavel — mudanca de rumo gera ADR que o supera → guard: nfgate.py adr. | `AGENTS.md:135` | `nfgate` |
+| `ARQ-008` | Nunca commitar ou dar push sem autorizacao explicita. | `AGENTS.md:144` | — |
+| `ARQ-009` | Stage apenas os proprios arquivos — nunca o WIP de outra sessao/terminal. | `AGENTS.md:146` | — |
 
 ## Execucao
 
@@ -66,12 +67,12 @@ Rode todos com `python3 scripts/nf_gate.py`. Nunca use `--no-verify`.
 
 | ID | Regra | Fonte | Guard |
 | --- | --- | --- | --- |
-| `PRO-001` | [ ] Toda execucao tecnica do periodo possui sprint valida antes do inicio. | `docs/protocols/README.md:82` | — |
-| `PRO-002` | [ ] Toda sprint auditada declarou token budget. | `docs/protocols/README.md:92` | — |
-| `PRO-003` | Executar 1 auditoria mensal obrigatoria. | `docs/protocols/README.md:140` | — |
-| `PRO-004` | [ ] Toda decisao arquitetural do periodo possui ADR numerado com status e sprint de origem. | `docs/protocols/README.md:156` | — |
-| `PRO-005` | [ ] Todo modulo com codigo possui spec completa aprovada antes do codigo. | `docs/protocols/README.md:166` | — |
-| `PRO-006` | [ ] Toda combinacao BAIXA + acao irreversivel parou para aprovacao humana. | `docs/protocols/README.md:192` | — |
+| `PRO-001` | [ ] Toda execucao tecnica do periodo possui sprint valida antes do inicio. | `docs/protocols/README.md:83` | — |
+| `PRO-002` | [ ] Toda sprint auditada declarou token budget. | `docs/protocols/README.md:93` | — |
+| `PRO-003` | Executar 1 auditoria mensal obrigatoria. | `docs/protocols/README.md:141` | — |
+| `PRO-004` | [ ] Toda decisao arquitetural do periodo possui ADR numerado com status e sprint de origem. | `docs/protocols/README.md:157` | — |
+| `PRO-005` | [ ] Todo modulo com codigo possui spec completa aprovada antes do codigo. | `docs/protocols/README.md:167` | — |
+| `PRO-006` | [ ] Toda combinacao BAIXA + acao irreversivel parou para aprovacao humana. | `docs/protocols/README.md:193` | — |
 | `PRO-007` | Reversao/superacao de decisao anterior (novo ADR com Superado por, nunca edicao) | `docs/protocols/adr-governance.md:20` | — |
 | `PRO-008` | Numeracao sequencial ADR-NNN; numero nunca e reutilizado. | `docs/protocols/adr-governance.md:27` | — |
 | `PRO-009` | Todo ADR referencia a sprint de origem (rastreabilidade Neural-Flow). | `docs/protocols/adr-governance.md:30` | — |
@@ -92,10 +93,11 @@ Rode todos com `python3 scripts/nf_gate.py`. Nunca use `--no-verify`.
 | `PRO-024` | Toda conclusao tecnica do periodo carrega nivel de confianca, verificacao executada e resultado observado | `docs/protocols/calibration.md:148` | — |
 | `PRO-025` | Toda combinacao BAIXA + irreversivel resultou em pergunta ao humano | `docs/protocols/calibration.md:152` | — |
 | `PRO-026` | nunca prosseguir com acao estrutural sem contexto verificado | `docs/protocols/context-vector.md:162` | — |
-| `PRO-027` | Descobrir equivalencia por nome conhecido ou cobertura de secoes. Empate vira ambiguidade e pede mapeamento, nunca escolha silenciosa. | `docs/protocols/product-documentation.md:28` | — |
-| `PRO-028` | Cada linha de implementacao do plano mestre usa ID IMP-NNN, ordem unica, dependencia explicita, requisitos REQ-NNN e criterios CA-NNN. Dependencia deve anteceder o item; referencias precisam existir. | `docs/protocols/product-documentation.md:79` | — |
-| `PRO-029` | Todo modulo com codigo possui spec completa no padrao, aprovada antes do codigo | `docs/protocols/spec-first.md:113` | — |
-| `PRO-030` | Dado de dominio ausente: item marcado [BLOQUEADO], nunca preenchido com valor plausivel | `docs/protocols/spec-first.md:128` | — |
+| `PRO-027` | I2 exige aplicabilidade declarada para cada etapa da sprint concluida. | `docs/protocols/integracoes-obrigatorias.md:80` | — |
+| `PRO-028` | Descobrir equivalencia por nome conhecido ou cobertura de secoes. Empate vira ambiguidade e pede mapeamento, nunca escolha silenciosa. | `docs/protocols/product-documentation.md:28` | — |
+| `PRO-029` | Cada linha de implementacao do plano mestre usa ID IMP-NNN, ordem unica, dependencia explicita, requisitos REQ-NNN e criterios CA-NNN. Dependencia deve anteceder o item; referencias precisam existir. | `docs/protocols/product-documentation.md:79` | — |
+| `PRO-030` | Todo modulo com codigo possui spec completa no padrao, aprovada antes do codigo | `docs/protocols/spec-first.md:113` | — |
+| `PRO-031` | Dado de dominio ausente: item marcado [BLOQUEADO], nunca preenchido com valor plausivel | `docs/protocols/spec-first.md:128` | — |
 
 ## Decisao
 
@@ -136,6 +138,7 @@ Rode todos com `python3 scripts/nf_gate.py`. Nunca use `--no-verify`.
 - [ADR-014](../docs/adr/ADR-014-relatorio-dos-guards.md) — aceito (sprint 12). Gerar o relatorio de execucao no gate. Cada guard registra estado, arquivos, achados e motivo. Terminal, painel e resumo do CI apresentam esses resultados. O painel pode abrir um relatorio salvo, inclusive o de uma execucao reprovada.
 - [ADR-015](../docs/adr/ADR-015-retirar-referencia-azure.md) — aceito (sprint 4). Retirar do repositorio a busca Azure, o servidor MCP de referencia, a ingestao Azure, o hook de reindexacao e o workflow correspondente. A entrada legada `scripts/ingest.py` informa a retirada quando chamada diretamente.
 - [ADR-016](../docs/adr/ADR-016-consumo-sem-registro.md) — aceito (sprint 15). `Consumo observado` aceita o valor `sem registro` quando a sprint declara `Justificativa da ausencia de registro` com o motivo. Sem a justificativa, ou com valor vazio como `nao se aplica`, o guard reprova: B4 na sprint `concluida` e B2 nos demais status.
+- [ADR-017](../docs/adr/ADR-017-integracoes-por-etapa.md) — aceito (sprint 17). A politica declara a primeira sprint coberta. O guard `integracoes` exige uma decisao de aplicabilidade para cada etapa de uma sprint concluida. Etapas aplicaveis exigem um recibo vinculado ao relatorio versionado. A verificacao direcionada da etapa tambem confere o alvo atual ou o HEAD informado do PR. O...
 
 ## Regras historicas
 

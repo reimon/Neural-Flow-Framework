@@ -71,6 +71,11 @@ GUARDS: dict[str, tuple[str, str, str]] = {
         "toda ferramenta de IA tem porta de entrada apontando para AGENTS.md; "
         "indice de regras em dia",
     ),
+    "integracoes": (
+        "validate_integracoes.py",
+        "integracoes-obrigatorias",
+        "evidencia de uso das ferramentas por etapa e alvo conferido",
+    ),
 }
 
 
@@ -168,9 +173,9 @@ def rodar_externo(raiz: Path, spec: dict, resultado: dict, log) -> None:
         resultado.update(estado="falhou", motivo="Validador externo: " + ", ".join(falhas))
 
 
-def rodar_interno(raiz: Path, caminho: Path, resultado: dict, log) -> None:
+def rodar_interno(raiz: Path, caminho: Path, resultado: dict, log, argumentos: tuple[str, ...] = ()) -> None:
     proc = subprocess.run(
-        [sys.executable, str(caminho), "--root", str(raiz)],
+        [sys.executable, str(caminho), "--root", str(raiz), *argumentos],
         capture_output=True, text=True, env={**os.environ, "NF_GUARD_FORMATO": "json"},
     )
     linhas = proc.stdout.splitlines()
@@ -207,7 +212,8 @@ def rodar_interno(raiz: Path, caminho: Path, resultado: dict, log) -> None:
         resultado["estado"] = "sem_artefato"
 
 
-def executar(raiz: Path, escolhidos, *, externos: bool = True, log=None) -> list[dict]:
+def executar(raiz: Path, escolhidos, *, externos: bool = True, log=None,
+             args_integracoes: tuple[str, ...] = ()) -> list[dict]:
     raiz = raiz.resolve()
     cfg = config(raiz)
     resultados = []
@@ -224,7 +230,7 @@ def executar(raiz: Path, escolhidos, *, externos: bool = True, log=None) -> list
             if caminho is None:
                 r["motivo"] = "Validador nao instalado"
             elif nosso:
-                rodar_interno(raiz, caminho, r, log)
+                rodar_interno(raiz, caminho, r, log, args_integracoes if nome == "integracoes" else ())
             proprio = raiz / "scripts" / script
             lado_a_lado = (caminho == proprio.with_name(f"nf_{script}") and proprio.is_file()
                            and not eh_nosso(proprio) and spec.get("comando"))
@@ -248,6 +254,9 @@ def executar(raiz: Path, escolhidos, *, externos: bool = True, log=None) -> list
                     r["achados"].extend(externo["achados"])
         except (OSError, ValueError, TypeError) as exc:
             r.update(estado="falhou", motivo=f"Falha ao executar o validador: {exc}")
+        if nome == "integracoes" and (args_integracoes or (raiz / "docs/integracoes-neural-flow.json").exists()):
+            if r["estado"] != "falhou" and (not nosso or r["estado"] != "conforme"):
+                r.update(estado="falhou", motivo="A politica exige a execucao do validador oficial de integracoes")
         resultados.append(r)
     return resultados
 
@@ -306,6 +315,9 @@ def main() -> int:
     ap.add_argument("--quiet", action="store_true")
     ap.add_argument("--format", choices=("text", "json"), default="text")
     ap.add_argument("--resumo-github", type=Path, help="anexa a evidencia ao resumo do job")
+    ap.add_argument("--etapa", help="valida uma etapa especifica com o guard integracoes")
+    ap.add_argument("--sprint", help="sprint da etapa verificada")
+    ap.add_argument("--revisao", help="SHA do HEAD atual do PR para a etapa revisao-pr")
     args = ap.parse_args()
     if args.list:
         if args.format == "json":
@@ -317,6 +329,11 @@ def main() -> int:
             print(f"  {nome:<12} {protocolo:<22} {descricao}")
         return 0
     escolhidos = args.guards or list(GUARDS)
+    args_integracoes: tuple[str, ...] = ()
+    if args.etapa or args.sprint or args.revisao:
+        if args.guards != ["integracoes"] or not args.etapa or not args.sprint:
+            ap.error("use integracoes --etapa ETAPA --sprint CAMINHO para verificar uma etapa")
+        args_integracoes = ("--etapa", args.etapa, "--sprint", args.sprint, "--revisao", args.revisao or "")
     desconhecidos = [g for g in escolhidos if g not in GUARDS]
     if desconhecidos:
         ap.error(f"guard desconhecido: {', '.join(desconhecidos)}")
@@ -325,7 +342,7 @@ def main() -> int:
         if mensagem.strip() and (not args.quiet or falhou):
             print(mensagem.rstrip(), file=sys.stderr if args.format == "json" else sys.stdout)
 
-    guards = executar(Path(args.root), escolhidos, log=log)
+    guards = executar(Path(args.root), escolhidos, log=log, args_integracoes=args_integracoes)
     if args.format == "json":
         print(json.dumps({"versao": 1, "guards": guards}, ensure_ascii=False, indent=2))
     else:

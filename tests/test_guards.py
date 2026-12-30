@@ -623,6 +623,7 @@ class TestInstalador(unittest.TestCase):
 
     def test_brownfield_preserva_o_que_existe(self) -> None:
         import tempfile
+        from nf_agentes import PONYTAIL_ATIVACAO
 
         with tempfile.TemporaryDirectory() as t:
             destino = Path(t) / "legado"
@@ -645,8 +646,9 @@ class TestInstalador(unittest.TestCase):
             self.assertIn("brownfield", proc.stdout)
             self.assertIn("nf_gate: PASS", proc.stdout)
 
-            # Nada do que existia pode ser destruido.
-            self.assertEqual((destino / "AGENTS.md").read_text(encoding="utf-8"), agents_original)
+            # As instrucoes originais permanecem intactas antes da ativacao anexada.
+            self.assertEqual((destino / "AGENTS.md").read_text(encoding="utf-8"),
+                             agents_original + "\n\n" + PONYTAIL_ATIVACAO)
             pkg = json.loads((destino / "package.json").read_text(encoding="utf-8"))
             self.assertEqual(pkg["version"], "2.3.0")
             self.assertEqual(pkg["scripts"]["test"], "vitest")

@@ -1,0 +1,8 @@
+{
+  "versao": 1,
+  "sprint": "docs/sprints/sprint-18-ponytail-portatil.md",
+  "ferramenta": "agent-reach",
+  "alvo": "https://raw.githubusercontent.com/DietrichGebert/ponytail/4b36f09c2754e7663f93afe1ee8b79b684e59356/AGENTS.md",
+  "relatorio": "docs/evidencias/ponytail-fonte-portatil.json",
+  "sha256_relatorio": "9e75ce724893175e3f9e66c224ae3661897881e1e131b48d7e92de72d65d4583"
+}

@@ -39,7 +39,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from nf_agentes import (  # noqa: E402
     ANCORAS, DIRETORIOS_SKILLS, INDICE_MD, MARCA, PORTAS, REFERENCIAS,
-    REGERAR, SKILLS_OBRIGATORIAS, VERSAO, corpo,
+    MARCA_PONYTAIL, PONYTAIL_ATIVACAO, REGERAR, SKILLS_OBRIGATORIAS, VERSAO, corpo,
 )
 from nf_guards import Resultado, eh_template, ler, relatar  # noqa: E402
 
@@ -157,6 +157,19 @@ def main() -> int:
                     f"skill `{skill}` contem `disable-model-invocation: true`, "
                     f"impedindo invocacao autonoma pelo agente — regere com `{REGERAR}`",
                 )
+
+    texto_fonte = "\n".join(linhas_fonte)
+    if MARCA_PONYTAIL in texto_fonte:
+        if PONYTAIL_ATIVACAO.strip() not in texto_fonte:
+            res.erro(fonte, None, "P7", "instrucao de ativacao do Ponytail incompleta")
+        for dir_skills in DIRETORIOS_SKILLS:
+            for nome in ("AGENTS.md", "SKILL.md", "LICENSE", "ORIGEM.md"):
+                arquivo = raiz / dir_skills / "ponytail" / nome
+                conteudo = ler(arquivo)
+                if not conteudo or not any(linha.strip() for linha in conteudo):
+                    res.erro(arquivo, None, "P7", "arquivo do Ponytail portatil ausente ou vazio")
+                elif nome == "SKILL.md" and any("disable-model-invocation: true" in linha for linha in conteudo):
+                    res.erro(arquivo, None, "P7", "skill do Ponytail desabilitada para o agente")
 
     return relatar("agent-entrypoints", res, PROTOCOLO, args.quiet)
 

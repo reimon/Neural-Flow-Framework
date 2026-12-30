@@ -99,6 +99,7 @@ As skills sao instaladas com invocacao autonoma pelo modelo habilitada (sem
 | P4 | `CLAUDE.md` que nao cita `AGENTS.md` |
 | P5 | Indice de regras ausente ou desatualizado em relacao as fontes |
 | P6 | Diretorio de skills (`.agents/skills/` ou `.claude/skills/`) ausente, skill obrigatoria faltando ou `disable-model-invocation: true` presente |
+| P7 | Ativacao do Ponytail no `AGENTS.md` incompleta ou arquivos da skill portatil ausentes |
 
 Ausencia de `AGENTS.md` = governanca nao instalada = nada a validar (exit 0), como nos
 demais guards.

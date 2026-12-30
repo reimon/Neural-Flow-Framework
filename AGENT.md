@@ -55,6 +55,19 @@ aplicacao ativa dessas skills conforme a etapa da tarefa:
   `diagnosing-bugs`, `triage`, `prototype`, `wizard`, `setup-matt-pocock-skills`.
 - **Revisao, entrega e continuidade:** `code-review`, `pr`, `handoff`, `retro`.
 
+Quando `AGENTS.md` ativar o Ponytail, leia e aplique `.agents/skills/ponytail/AGENTS.md`
+desde o inicio da sessao.
+
+## Integracoes obrigatorias por etapa
+
+Se `docs/integracoes-neural-flow.json` estiver presente, consulte
+`docs/protocols/integracoes-obrigatorias.md` ao planejar a sprint. Prepare e use
+Unslop em interface, EGM em arquitetura, Agent Reach em pesquisa publica e o
+Code Review oficial do Claude em PR. Preserve a saida como evidencia e rode
+`python3 scripts/nf_gate.py integracoes --etapa ... --sprint ...` antes de fechar
+a etapa aplicavel. Ao fechar a sprint, declare todos os casos que nao se aplicam
+com justificativa.
+
 **Soberania dos guards do Neural-Flow (ADR-010):** as skills fornecem o metodo
 tatico; os contratos e guards deste repositorio sao soberanos. ADRs seguem o
 formato validado por `python3 scripts/nf_gate.py adr` (`docs/adr/ADR-<NNN>-<slug>.md`),

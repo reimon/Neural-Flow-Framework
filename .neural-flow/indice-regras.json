@@ -154,6 +154,13 @@
       "status": "aceito (sprint 15)",
       "decisao": "`Consumo observado` aceita o valor `sem registro` quando a sprint declara `Justificativa da ausencia de registro` com o motivo. Sem a justificativa, ou com valor vazio como `nao se aplica`, o guard reprova: B4 na sprint `concluida` e B2 nos demais status.",
       "superacoes": []
+    },
+    {
+      "adr": "ADR-017",
+      "fonte": "docs/adr/ADR-017-integracoes-por-etapa.md",
+      "status": "aceito (sprint 17)",
+      "decisao": "A politica declara a primeira sprint coberta. O guard `integracoes` exige uma decisao de aplicabilidade para cada etapa de uma sprint concluida. Etapas aplicaveis exigem um recibo vinculado ao relatorio versionado. A verificacao direcionada da etapa tambem confere o alvo atual ou o HEAD informado do PR. O...",
+      "superacoes": []
     }
   ],
   "regras_historicas": [
@@ -218,7 +225,7 @@
       ]
     }
   ],
-  "impressao_digital": "367f1997a1395588",
+  "impressao_digital": "8f6e16c3f6e4ef93",
   "fontes": [
     ".github/AI_SAFETY.md",
     "AGENTS.md",
@@ -240,6 +247,7 @@
     "docs/adr/ADR-014-relatorio-dos-guards.md",
     "docs/adr/ADR-015-retirar-referencia-azure.md",
     "docs/adr/ADR-016-consumo-sem-registro.md",
+    "docs/adr/ADR-017-integracoes-por-etapa.md",
     "docs/protocols/README.md",
     "docs/protocols/adr-governance.md",
     "docs/protocols/aegis-security.md",
@@ -248,6 +256,7 @@
     "docs/protocols/autonomous-loop.md",
     "docs/protocols/calibration.md",
     "docs/protocols/context-vector.md",
+    "docs/protocols/integracoes-obrigatorias.md",
     "docs/protocols/neural-memory.md",
     "docs/protocols/product-documentation.md",
     "docs/protocols/spec-first.md",
@@ -290,6 +299,11 @@
       "guard": "agentes",
       "protocolo": "agent-entrypoints",
       "trava": "toda ferramenta de IA tem porta de entrada apontando para AGENTS.md; indice de regras em dia"
+    },
+    {
+      "guard": "integracoes",
+      "protocolo": "integracoes-obrigatorias",
+      "trava": "evidencia de uso das ferramentas por etapa e alvo conferido"
     }
   ],
   "regras": [
@@ -433,7 +447,7 @@
       "id": "ARQ-007",
       "categoria": "arquitetura",
       "regra": "Numeracao de ADR e sequencial e nunca reutilizada; ADR aceito e imutavel — mudanca de rumo gera ADR que o supera → guard: nfgate.py adr.",
-      "fonte": "AGENTS.md:131",
+      "fonte": "AGENTS.md:135",
       "secao": "5. Regras fixas do projeto",
       "guard": "nfgate"
     },
@@ -441,7 +455,7 @@
       "id": "ARQ-008",
       "categoria": "arquitetura",
       "regra": "Nunca commitar ou dar push sem autorizacao explicita.",
-      "fonte": "AGENTS.md:140",
+      "fonte": "AGENTS.md:144",
       "secao": "6. Git (regra fixa do usuario)",
       "guard": null
     },
@@ -449,7 +463,7 @@
       "id": "ARQ-009",
       "categoria": "arquitetura",
       "regra": "Stage apenas os proprios arquivos — nunca o WIP de outra sessao/terminal.",
-      "fonte": "AGENTS.md:142",
+      "fonte": "AGENTS.md:146",
       "secao": "6. Git (regra fixa do usuario)",
       "guard": null
     },
@@ -489,7 +503,7 @@
       "id": "PRO-001",
       "categoria": "protocolo",
       "regra": "[ ] Toda execucao tecnica do periodo possui sprint valida antes do inicio.",
-      "fonte": "docs/protocols/README.md:82",
+      "fonte": "docs/protocols/README.md:83",
       "secao": "1. State Protocol",
       "guard": null
     },
@@ -497,7 +511,7 @@
       "id": "PRO-002",
       "categoria": "protocolo",
       "regra": "[ ] Toda sprint auditada declarou token budget.",
-      "fonte": "docs/protocols/README.md:92",
+      "fonte": "docs/protocols/README.md:93",
       "secao": "2. Circuit Breaker de Tokens",
       "guard": null
     },
@@ -505,7 +519,7 @@
       "id": "PRO-003",
       "categoria": "protocolo",
       "regra": "Executar 1 auditoria mensal obrigatoria.",
-      "fonte": "docs/protocols/README.md:140",
+      "fonte": "docs/protocols/README.md:141",
       "secao": "Cadencia recomendada",
       "guard": null
     },
@@ -513,7 +527,7 @@
       "id": "PRO-004",
       "categoria": "protocolo",
       "regra": "[ ] Toda decisao arquitetural do periodo possui ADR numerado com status e sprint de origem.",
-      "fonte": "docs/protocols/README.md:156",
+      "fonte": "docs/protocols/README.md:157",
       "secao": "7. ADR Governance",
       "guard": null
     },
@@ -521,7 +535,7 @@
       "id": "PRO-005",
       "categoria": "protocolo",
       "regra": "[ ] Todo modulo com codigo possui spec completa aprovada antes do codigo.",
-      "fonte": "docs/protocols/README.md:166",
+      "fonte": "docs/protocols/README.md:167",
       "secao": "8. Spec-First",
       "guard": null
     },
@@ -529,7 +543,7 @@
       "id": "PRO-006",
       "categoria": "protocolo",
       "regra": "[ ] Toda combinacao BAIXA + acao irreversivel parou para aprovacao humana.",
-      "fonte": "docs/protocols/README.md:192",
+      "fonte": "docs/protocols/README.md:193",
       "secao": "10. Calibracao e Incerteza",
       "guard": null
     },
@@ -696,13 +710,21 @@
     {
       "id": "PRO-027",
       "categoria": "protocolo",
+      "regra": "I2 exige aplicabilidade declarada para cada etapa da sprint concluida.",
+      "fonte": "docs/protocols/integracoes-obrigatorias.md:80",
+      "secao": "Guard executavel",
+      "guard": null
+    },
+    {
+      "id": "PRO-028",
+      "categoria": "protocolo",
       "regra": "Descobrir equivalencia por nome conhecido ou cobertura de secoes. Empate vira ambiguidade e pede mapeamento, nunca escolha silenciosa.",
       "fonte": "docs/protocols/product-documentation.md:28",
       "secao": "Descoberta e mapeamento",
       "guard": null
     },
     {
-      "id": "PRO-028",
+      "id": "PRO-029",
       "categoria": "protocolo",
       "regra": "Cada linha de implementacao do plano mestre usa ID IMP-NNN, ordem unica, dependencia explicita, requisitos REQ-NNN e criterios CA-NNN. Dependencia deve anteceder o item; referencias precisam existir.",
       "fonte": "docs/protocols/product-documentation.md:79",
@@ -710,7 +732,7 @@
       "guard": null
     },
     {
-      "id": "PRO-029",
+      "id": "PRO-030",
       "categoria": "protocolo",
       "regra": "Todo modulo com codigo possui spec completa no padrao, aprovada antes do codigo",
       "fonte": "docs/protocols/spec-first.md:113",
@@ -718,7 +740,7 @@
       "guard": null
     },
     {
-      "id": "PRO-030",
+      "id": "PRO-031",
       "categoria": "protocolo",
       "regra": "Dado de dominio ausente: item marcado [BLOQUEADO], nunca preenchido com valor plausivel",
       "fonte": "docs/protocols/spec-first.md:128",

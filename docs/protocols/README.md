@@ -38,6 +38,7 @@ ate ela.
 8. spec-first.md
 9. autonomous-loop.md
 10. calibration.md
+11. integracoes-obrigatorias.md
 11. agent-entrypoints.md
 
 ### Ordem de execucao num projeto novo (a ordem importa mais que a ferramenta)
@@ -228,6 +229,7 @@ Rodar tudo: `python scripts/nf_gate.py` · listar: `python scripts/nf_gate.py --
 | ADR Governance | `nf_gate.py adr` | A1-A6 | Executavel — pre-commit + CI |
 | Spec-First | `nf_gate.py spec` | P1-P4 | Executavel — pre-commit + CI |
 | Calibracao | `nf_gate.py calibration` | C1-C7 | Executavel — pre-commit + CI |
+| Integracoes obrigatorias | `nf_gate.py integracoes` | I1-I3 | Fechamento da sprint e verificacao direcionada da etapa |
 | Evidencia Sintetica | `smoke-gate audit` + Action `fail-on: critical` | — | Executavel — PR + CI |
 | Loop Autonomo | Coberto por C1-C3 (coerencia plano x diario) | — | Parcial |
 | Neural-Memory | Indice local e revisao de ADRs | — | Backend vetorial opcional, operado pelo adotante |

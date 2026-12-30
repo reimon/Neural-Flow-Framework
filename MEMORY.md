@@ -109,7 +109,7 @@
 | Modulo | Onde vive | Estado |
 | --- | --- | --- |
 | Protocolos | `docs/protocols/` (10 nucleares + `agent-entrypoints`) | versionados |
-| Guards | `scripts/nf_gate.py` + 7 validadores | 7 guards, suite de testes verde |
+| Guards | `scripts/nf_gate.py` + 8 validadores | 8 guards, suite de testes verde |
 | Kit de adocao | `templates/` + `templates/skills/` | AGENTS, CLAUDE, AI_SAFETY, MEMORY, ADR, sprint, spec, loop, hook, 27 skills (`mattpocock/skills`) |
 | Instalador | `install.sh`, `scripts/nf_install.py` | greenfield + brownfield, auto-validado |
 | Portas de agente | `scripts/nf_agentes.py` | 8 portas geradas + `AGENTS.md` + `CLAUDE.md` + `.agents/skills/` + `.claude/skills/` |

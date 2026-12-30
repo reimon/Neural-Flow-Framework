@@ -101,6 +101,13 @@ Descrever em 1 ou 2 paragrafos o resultado esperado da sprint.
 - Teste manual validado
 - Screenshot/log/link de PR/deploy
 
+## Integracoes obrigatorias
+
+- interface: `a definir`
+- arquitetura: `a definir`
+- pesquisa: `a definir`
+- revisao-pr: `a definir`
+
 ## Commits Executados
 
 - `abc1234` - `mensagem do commit` - finalidade resumida

@@ -36,8 +36,10 @@ NF_GUARD_ASSINATURA = "neural-flow-framework"
 
 import argparse
 import json
+import os
 import re
 import sys
+from collections import defaultdict
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
@@ -100,6 +102,18 @@ class Sessao:
     inicio: str = ""
     fim: str = ""
     consumo: Consumo = field(default_factory=Consumo)
+    provedor: str = ""
+    por_dia: dict[str, Consumo] = field(default_factory=dict)
+    duracao_por_dia_ms: dict[str, int] = field(default_factory=dict)
+
+    def registrar(self, uso: dict, quando: datetime | None) -> None:
+        self.consumo.somar(uso)
+        if quando is not None:
+            carimbo = quando.astimezone(timezone.utc)
+            iso = carimbo.isoformat()
+            self.inicio = min(self.inicio, iso) if self.inicio else iso
+            self.fim = max(self.fim, iso) if self.fim else iso
+            self.por_dia.setdefault(carimbo.date().isoformat(), Consumo()).somar(uso)
 
     @property
     def duracao_min(self) -> int:
@@ -320,12 +334,8 @@ def coletar_tokens(raiz: Path, dias: int = 30, base: Path | None = None,
                         tel.por_hora[(dia, hora)] = tel.por_hora.get((dia, hora), 0) + 1
                     if sid := registro.get("sessionId"):
                         sessoes.add(sid)
-                        s = tel.detalhe_sessoes.setdefault(sid, Sessao(id=sid))
-                        s.consumo.somar(uso)
-                        if quando:
-                            iso = quando.astimezone(timezone.utc).isoformat()
-                            s.inicio = min(s.inicio, iso) if s.inicio else iso
-                            s.fim = max(s.fim, iso) if s.fim else iso
+                        s = tel.detalhe_sessoes.setdefault(sid, Sessao(id=sid, provedor="Claude Code"))
+                        s.registrar(uso, quando)
         except OSError:
             continue
 
@@ -357,7 +367,7 @@ def _finalizar(tel: Telemetria, raiz: Path, dias: int, corte: datetime,
 # Nao e preciso ler `auth.json` nem consultar a API: tudo que interessa esta no
 # arquivo de sessao.
 
-BASE_CODEX = Path.home() / ".codex" / "sessions"
+BASE_CODEX = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex").expanduser() / "sessions"
 
 
 def _codex_normaliza(uso: dict) -> dict:
@@ -407,6 +417,8 @@ def ler_codex(raiz: Path, corte: datetime, tel: Telemetria,
     if not origem.is_dir():
         return
     prov = tel.por_provedor.setdefault("codex", Consumo())
+    tempos: dict[str, dict[str, int]] = defaultdict(lambda: defaultdict(int))
+    turnos_medidos: set[tuple[str, str]] = set()
 
     for arquivo in sorted(origem.rglob("*.jsonl")):
         cwd_atual: list[str] = []
@@ -416,7 +428,7 @@ def ler_codex(raiz: Path, corte: datetime, tel: Telemetria,
             with arquivo.open(encoding="utf-8", errors="replace") as f:
                 for linha in f:
                     if ('"token_count"' not in linha and '"cwd"' not in linha
-                            and '"model"' not in linha):
+                            and '"model"' not in linha and '"duration_ms"' not in linha):
                         continue
                     try:
                         registro = json.loads(linha)
@@ -432,13 +444,27 @@ def ler_codex(raiz: Path, corte: datetime, tel: Telemetria,
                         cwd_atual = [c for c in caminhos if c]
                         if p.get("model"):
                             modelo_atual = p["model"]
-                        if p.get("session_id"):
-                            sessao_id = p["session_id"]
+                        sid = p.get("session_id") or (p.get("id") if tipo == "session_meta" else None)
+                        if isinstance(sid, str) and sid:
+                            sessao_id = sid
                         continue
 
-                    if p.get("type") != "token_count":
+                    evento = p.get("type")
+                    if (evento not in ("token_count", "task_complete", "turn_aborted")
+                            or not _pertence(cwd_atual, raiz)):
                         continue
-                    if not _pertence(cwd_atual, raiz):
+
+                    quando = _instante(registro.get("timestamp") or "")
+                    if quando and (quando < corte or (ate and quando > ate)):
+                        continue
+                    if evento != "token_count":
+                        turno, duracao = p.get("turn_id"), p.get("duration_ms")
+                        if quando and isinstance(turno, str) and turno and type(duracao) is int and duracao >= 0:
+                            chave_turno = (sessao_id, turno)
+                            if chave_turno not in turnos_medidos:
+                                turnos_medidos.add(chave_turno)
+                                dia = quando.astimezone(timezone.utc).date().isoformat()
+                                tempos[sessao_id][dia] += duracao
                         continue
 
                     info = p.get("info") or {}
@@ -447,11 +473,6 @@ def ler_codex(raiz: Path, corte: datetime, tel: Telemetria,
                     # inflaria o numero em ordens de magnitude.
                     uso = _codex_normaliza(info.get("last_token_usage") or {})
                     if not any(uso.values()):
-                        continue
-
-                    carimbo = registro.get("timestamp") or ""
-                    quando = _instante(carimbo)
-                    if quando and (quando < corte or (ate and quando > ate)):
                         continue
 
                     tel.geral.somar(uso)
@@ -463,16 +484,15 @@ def ler_codex(raiz: Path, corte: datetime, tel: Telemetria,
                         hora = quando.astimezone(timezone.utc).hour
                         tel.por_hora[(dia, hora)] = tel.por_hora.get((dia, hora), 0) + 1
                         tel.carimbos.append(dia)
-                    s = tel.detalhe_sessoes.setdefault(sessao_id, Sessao(id=sessao_id))
-                    s.consumo.somar(uso)
-                    if quando:
-                        iso = quando.astimezone(timezone.utc).isoformat()
-                        s.inicio = min(s.inicio, iso) if s.inicio else iso
-                        s.fim = max(s.fim, iso) if s.fim else iso
+                    s = tel.detalhe_sessoes.setdefault(sessao_id, Sessao(id=sessao_id, provedor="Codex"))
+                    s.registrar(uso, quando)
                     tel.sessoes_ids.add(sessao_id)
         except OSError:
             continue
 
+    for sid, por_dia in tempos.items():
+        sessao = tel.detalhe_sessoes.setdefault(sid, Sessao(id=sid, provedor="Codex"))
+        sessao.duracao_por_dia_ms = dict(por_dia)
     if prov.requisicoes == 0:
         tel.por_provedor.pop("codex", None)
 

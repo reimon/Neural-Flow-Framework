@@ -107,6 +107,10 @@ tokens que a consulta ao indice.
   `implement-spec`, `improve-codebase-architecture`, `diagnosing-bugs`, `triage`,
   `prototype`, `wizard`, `setup-matt-pocock-skills`.
 - **Revisao, entrega e continuidade:** `code-review`, `pr`, `handoff`, `retro`.
+- **Integracoes por etapa:** sob a politica `docs/integracoes-neural-flow.json`,
+  use Unslop em interface, EGM em arquitetura, Agent Reach em pesquisa publica e
+  o Code Review oficial do Claude em PR. O guard `integracoes` confere as
+  evidencias e as justificativas no fechamento.
 - **Soberania dos guards do Neural-Flow:** quando uma skill sugerir formato livre de ADR,
   spec, ticket ou commit automatico, prevalecem os contratos e guards deste repositorio
   (`docs/adr/ADR-<NNN>-<slug>.md` com `nf_gate.py adr`, `docs/modulos/<modulo>.md` com

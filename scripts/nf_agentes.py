@@ -133,6 +133,16 @@ SKILLS_OBRIGATORIAS: tuple[str, ...] = (
 )
 
 
+MARCA_PONYTAIL = "<!-- neural-flow:ponytail -->"
+PONYTAIL_REGRAS = ".agents/skills/ponytail/AGENTS.md"
+PONYTAIL_ATIVACAO = f"""{MARCA_PONYTAIL}
+## Ponytail
+
+Leia `{PONYTAIL_REGRAS}` ao iniciar o trabalho e aplique as regras do Ponytail
+em conjunto com as diretrizes e verificacoes do projeto.
+"""
+
+
 def corpo() -> str:
     """O texto unico que toda porta de entrada carrega."""
     lidos = ", ".join(LEEM_AGENTS_DIRETO)
@@ -192,6 +202,19 @@ aplicacao ativa dessas skills conforme a etapa da tarefa:
   `implement`, `implement-spec`, `improve-codebase-architecture`,
   `diagnosing-bugs`, `triage`, `prototype`, `wizard`, `setup-matt-pocock-skills`.
 - **Revisao, entrega e continuidade:** `code-review`, `pr`, `handoff`, `retro`.
+
+Quando `AGENTS.md` ativar o Ponytail, leia e aplique `{PONYTAIL_REGRAS}`
+desde o inicio da sessao.
+
+## Integracoes obrigatorias por etapa
+
+Se `docs/integracoes-neural-flow.json` estiver presente, consulte
+`docs/protocols/integracoes-obrigatorias.md` ao planejar a sprint. Prepare e use
+Unslop em interface, EGM em arquitetura, Agent Reach em pesquisa publica e o
+Code Review oficial do Claude em PR. Preserve a saida como evidencia e rode
+`python3 scripts/nf_gate.py integracoes --etapa ... --sprint ...` antes de fechar
+a etapa aplicavel. Ao fechar a sprint, declare todos os casos que nao se aplicam
+com justificativa.
 
 **Soberania dos guards do Neural-Flow (ADR-010):** as skills fornecem o metodo
 tatico; os contratos e guards deste repositorio sao soberanos. ADRs seguem o

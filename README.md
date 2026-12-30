@@ -56,6 +56,11 @@ python3 scripts/nf_dashboard.py --open
   `--dry-run` para conferir o plano de instalacao antes de gravar.
 - **Projeto novo.** O instalador prepara a sprint inicial, os modelos de especificacao
   e o roteiro `COMECE-AQUI.md`.
+- **Ponytail no projeto.** O setup instala e ativa por padrao as regras portateis para
+  os agentes do repositorio. As portas de entrada apontam para `AGENTS.md` e as skills
+  ficam em `.agents/skills/ponytail/` e `.claude/skills/ponytail/`. `--ponytail yes`
+  tambem instala o plugin nativo do Codex. `--ponytail no` pula a instalacao do Ponytail.
+  [Instalacao oficial do Ponytail](https://github.com/DietrichGebert/ponytail/blob/main/INSTALL.md)
 - **Primeiro contato com programacao.** O laboratorio ensina a corrigir um erro em
   Python, rodar testes e abrir um pull request no seu fork.
 
@@ -72,6 +77,11 @@ python3 scripts/nf_dashboard.py --open
 3. **Registre o resultado.** Guarde o comando executado e o resultado observado.
    Atualize a sprint e registre as decisoes que precisam acompanhar o repositorio.
 
+O guard `integracoes` cobra evidencia de Unslop, EGM, Agent Reach e do Code Review
+oficial do Claude nas etapas aplicaveis. O setup instala a politica no projeto.
+Use `--preparar-integracoes` para baixar as ferramentas no setup ou prepare cada
+uma quando for usada. [Protocolo de integracoes obrigatorias](docs/protocols/integracoes-obrigatorias.md)
+
 ![Fluxo do Neural-Flow. Os guards conferem os artefatos do projeto no pre-commit e no CI. Os resultados alimentam a evidencia, as divergencias e a memoria.](docs/img/arquitetura.svg)
 
 ## Dashboard
@@ -87,6 +97,16 @@ python3 scripts/nf_dashboard.py --open
 O comando gera `.neural-flow/dashboard.html`, um arquivo que pode ser aberto offline
 e reflete o estado do projeto no momento da geracao. Para conhecer o painel sem
 instalar o kit, baixe o [HTML de demonstracao](docs/dashboard-demo.html) e abra-o no navegador.
+
+Em **Operacao > Atividade dos agentes**, filtre o consumo diario e as sessoes do
+projeto. A geracao padrao oferece 7 e 30 dias. Use `--dias 90` ao gerar para incluir
+90 dias. O tempo por sessao usa a duracao registrada nos turnos do Codex. Campos sem
+evidencia exibem `sem registro`.
+
+Quando o Board local do Ponytail existir, **Abrir Board do Ponytail** abre a pagina
+original, que reune os projetos registrados pelo plugin no Claude Code. O link
+funciona no dashboard aberto como arquivo local. Exportacoes para fora do projeto
+e demonstracoes geradas com `--gerado-em` omitem o caminho pessoal. [Board do Ponytail](https://github.com/DietrichGebert/ponytail#new-in-53-the-band)
 
 <details>
 <summary>Guardar um relatorio dos guards e abrir no painel</summary>

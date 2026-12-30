@@ -70,7 +70,7 @@ class Relatorio(unittest.TestCase):
             proc = cli("nf_gate.py", raiz, "--format", "json")
             self.assertEqual(proc.returncode, 0, proc.stderr)
             guards = json.loads(proc.stdout)["guards"]
-            self.assertEqual(len(guards), 7)
+            self.assertEqual(len(guards), 8)
             self.assertEqual({g["estado"] for g in guards}, {"sem_artefato"})
             self.assertIn("0 guard(s) conforme", cli("nf_gate.py", raiz).stdout)
 
@@ -152,7 +152,7 @@ class Relatorio(unittest.TestCase):
                 terminal = cli("nf_gate.py", raiz, "--quiet")
                 self.assertEqual(terminal.returncode, codigo)
                 painel = {g["nome"]: g["estado"] for g in coletar_guards(raiz)}
-                self.assertEqual(len(guards), 7)
+                self.assertEqual(len(guards), 8)
                 for g in guards:
                     nome, estado = g["nome"], g["estado"]
                     self.assertEqual(painel[nome], estados_painel[estado])
