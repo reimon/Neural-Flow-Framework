@@ -14,6 +14,7 @@ import argparse
 import hashlib
 import json
 import re
+import subprocess
 import sys
 from datetime import date
 from pathlib import Path
@@ -450,6 +451,26 @@ def _salvar_aprovacao(root: Path, papel: str, reviewer: str, evidencia: str,
     return True, f"{papel} aprovado para o hash {doc['sha256']}"
 
 
+def _atualizar_dashboard(root: Path, *, criar_se_ausente: bool = False) -> bool:
+    """Regenera .neural-flow/dashboard.html via nf_dashboard.py sem poluir stdout."""
+    destino = root / ".neural-flow" / "dashboard.html"
+    if not criar_se_ausente and not destino.exists():
+        return False
+    script = Path(__file__).resolve().parent / "nf_dashboard.py"
+    if not script.is_file():
+        return False
+    res = subprocess.run(
+        [sys.executable, str(script), "--root", str(root)],
+        capture_output=True,
+        text=True,
+    )
+    if res.returncode != 0:
+        detalhe = (res.stderr or res.stdout).strip()
+        print(f"aviso: falha ao atualizar dashboard automaticamente: {detalhe}", file=sys.stderr)
+        return False
+    return True
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description="Diagnostica e registra revisao da base documental do produto.")
     ap.add_argument("--root", default=".", help="raiz do projeto")
@@ -459,6 +480,7 @@ def main() -> int:
     ap.add_argument("--by", help="pessoa que revisou")
     ap.add_argument("--evidence", help="referencia da aprovacao explicita")
     ap.add_argument("--expected-sha256", help="hash da versao que o usuario revisou com --approve")
+    ap.add_argument("--no-dashboard", action="store_true", help="nao atualiza .neural-flow/dashboard.html automaticamente")
     args = ap.parse_args()
     root = Path(args.root).resolve()
     if args.expected_sha256 is not None and not args.approve:
@@ -473,10 +495,14 @@ def main() -> int:
                                         nao_se_aplica=bool(args.not_applicable),
                                         hash_esperado=args.expected_sha256)
         print(message)
+        if ok and not args.no_dashboard:
+            _atualizar_dashboard(root, criar_se_ausente=True)
         return 0 if ok else 1
     relatorio = diagnostico(root)
     for issue in erros_plano(root, relatorio):
         relatorio.setdefault("issues", []).append(issue)
+    if not args.no_dashboard:
+        _atualizar_dashboard(root, criar_se_ausente=False)
     if args.format == "json":
         print(json.dumps(relatorio, ensure_ascii=False, indent=2))
     else:

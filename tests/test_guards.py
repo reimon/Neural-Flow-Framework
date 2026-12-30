@@ -1285,6 +1285,44 @@ class TestProductDocs(unittest.TestCase):
             self.assertEqual(prd["status"], "alterado_apos_aprovacao")
             self.assertIsNone(prd["aprovacao"])
 
+    def test_product_docs_atualiza_dashboard_automaticamente(self) -> None:
+        import tempfile
+        from nf_product_docs import diagnostico
+
+        with tempfile.TemporaryDirectory() as t:
+            raiz = Path(t)
+            produto = self._base_aprovada(raiz)
+            produto["approvals"].pop("prd")
+            (raiz / ".neural-flow.json").write_text(
+                json.dumps({"product_docs": produto}), encoding="utf-8"
+            )
+            dash = raiz / ".neural-flow" / "dashboard.html"
+            self.assertFalse(dash.exists())
+
+            prd = diagnostico(raiz)["documents"][0]
+            comando = [sys.executable, str(SCRIPTS / "nf_product_docs.py"), "--root", str(raiz),
+                       "--approve", "prd", "--by", "Revisor de teste", "--evidence", "Revisao #2",
+                       "--expected-sha256", prd["sha256"]]
+            res = subprocess.run(comando, capture_output=True, text=True)
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            self.assertTrue(dash.is_file(), "dashboard deveria ser gerado automaticamente ao aprovar")
+            html_aprovado = dash.read_text(encoding="utf-8")
+            self.assertIn("Revisao #2", html_aprovado)
+
+            # Alterar o PRD e rodar diagnostico em JSON: dashboard atualiza e stdout segue JSON valido
+            arquivo_prd = raiz / prd["arquivo"]
+            with arquivo_prd.open("a", encoding="utf-8") as saida:
+                saida.write("\nAjuste apos aprovacao.\n")
+            res_diag = subprocess.run(
+                [sys.executable, str(SCRIPTS / "nf_product_docs.py"), "--root", str(raiz), "--format", "json"],
+                capture_output=True, text=True,
+            )
+            self.assertEqual(res_diag.returncode, 0, res_diag.stdout + res_diag.stderr)
+            dados = json.loads(res_diag.stdout)
+            self.assertEqual(dados["documents"][0]["status"], "alterado_apos_aprovacao")
+            html_atualizado = dash.read_text(encoding="utf-8")
+            self.assertIn("Alterado apos aprovacao", html_atualizado)
+
     def test_guard_sprint_exige_aprovacao_atual_e_tolera_preparacao(self) -> None:
         import tempfile
 
