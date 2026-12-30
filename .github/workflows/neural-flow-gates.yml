@@ -15,9 +15,6 @@ name: Neural-Flow Gates
 # nao e guard.
 
 on:
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
 
 jobs:
